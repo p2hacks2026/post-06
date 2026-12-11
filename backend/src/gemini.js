@@ -13,9 +13,12 @@ export const MODELS = (process.env.GEMINI_MODEL || DEFAULT_MODELS)
   .map((m) => m.trim())
   .filter(Boolean);
 
-// 1つのモデルにかける時間の上限（ミリ秒）と、同じモデルでのやり直し回数
-const TIMEOUT_MS = 15_000;
-const MAX_RETRIES = 1;
+// 返事が遅いとき、次のモデルにも同時に頼み始めるまでの時間（ミリ秒）。
+// 先に返ってきたほうを使い、残りは取り消します。
+const HEDGE_DELAY_MS = 4_000;
+
+// 1つのモデルを待つ時間の上限（ミリ秒）。これを過ぎたら諦めて次のモデルへ
+const TIMEOUT_MS = 12_000;
 
 // この HTTP ステータスのときは「混雑・一時的なエラー」とみなして次のモデルを試す
 const RETRYABLE_STATUS = new Set([404, 408, 429, 500, 502, 503, 504]);
@@ -40,31 +43,85 @@ function getStatus(err) {
 
 /**
  * 文章をメロい文章に変換して、候補を3つ返します。
+ *
+ * 1つ目のモデルに頼み、HEDGE_DELAY_MS たっても返事がなければ次のモデルにも同時に頼みます。
+ * 失敗したときも、すぐ次のモデルに頼みます。いちばん先に成功した答えを使います。
+ *
  * @param {string} text ユーザーが入力した文章
  * @returns {Promise<string[]>} 候補3つ
  */
 export async function convertToMelo(text) {
-  const { systemInstruction, input } = await buildPrompt(text);
+  const prompt = await buildPrompt(text);
+  const startedAt = Date.now();
+  const seconds = () => ((Date.now() - startedAt) / 1000).toFixed(1);
 
-  let lastError;
-  for (const model of MODELS) {
-    try {
-      return await convertWithModel(model, systemInstruction, input);
-    } catch (err) {
-      lastError = err;
-      const status = getStatus(err);
-      // 時間切れ（status なし）や混雑系なら次のモデルへ。それ以外（キー間違いなど）はすぐ諦める
-      if (status !== undefined && !RETRYABLE_STATUS.has(status)) {
-        throw err;
+  return new Promise((resolve, reject) => {
+    const controllers = []; // 頼んだ分を、あとで取り消すためのもの
+    let nextIndex = 0; // 次に頼むモデルの番号
+    let running = 0; // 返事待ちの数
+    let finished = false;
+    let lastError;
+    let hedgeTimer;
+
+    const finish = (callback) => {
+      finished = true;
+      clearTimeout(hedgeTimer);
+      controllers.forEach((c) => c.abort()); // 返事待ちの残りを取り消す
+      callback();
+    };
+
+    const startNext = () => {
+      clearTimeout(hedgeTimer);
+      if (finished) return;
+      if (nextIndex >= MODELS.length) {
+        // もう頼めるモデルがない。全部失敗していたら諦める
+        if (running === 0) finish(() => reject(lastError));
+        return;
       }
-      const reason = status ?? (err instanceof Error ? `${err.name}: ${err.message}` : String(err));
-      console.warn(`[gemini] ${model} が失敗（${reason}）。次のモデルを試します`);
-    }
-  }
-  throw lastError;
+
+      const model = MODELS[nextIndex++];
+      const controller = new AbortController();
+      controllers.push(controller);
+      running++;
+
+      convertWithModel(model, prompt, controller.signal).then(
+        (candidates) => {
+          running--;
+          if (finished) return;
+          console.log(`[gemini] ${model} で成功（${seconds()}秒）`);
+          finish(() => resolve(candidates));
+        },
+        (err) => {
+          running--;
+          if (finished) return;
+          lastError = err;
+          const status = getStatus(err);
+          // キーの間違いなど、ほかのモデルでも直らないエラーはすぐ諦める
+          if (status !== undefined && !RETRYABLE_STATUS.has(status)) {
+            finish(() => reject(err));
+            return;
+          }
+          const reason = status ?? (err instanceof Error ? `${err.name}: ${err.message}` : String(err));
+          const next = nextIndex < MODELS.length ? "。次のモデルを試します" : "";
+          console.warn(`[gemini] ${model} が失敗（${reason}、${seconds()}秒）${next}`);
+          startNext();
+        },
+      );
+
+      // 返事が遅ければ、次のモデルにも頼み始める
+      hedgeTimer = setTimeout(() => {
+        if (nextIndex < MODELS.length) {
+          console.warn(`[gemini] ${model} の返事が遅いので、${MODELS[nextIndex]} にも頼みます`);
+        }
+        startNext();
+      }, HEDGE_DELAY_MS);
+    };
+
+    startNext();
+  });
 }
 
-async function convertWithModel(model, systemInstruction, input) {
+async function convertWithModel(model, { systemInstruction, input }, cancelSignal) {
   const interaction = await getClient().interactions.create(
     {
       model,
@@ -92,7 +149,12 @@ async function convertWithModel(model, systemInstruction, input) {
         },
       },
     },
-    { timeout: TIMEOUT_MS, maxRetries: MAX_RETRIES },
+    {
+      // 同じモデルでのやり直しはしない（遅くなるだけなので、すぐ次のモデルへ）
+      retries: { strategy: "none" },
+      // 「取り消し」と「時間切れ」のどちらかが起きたら止める
+      signal: AbortSignal.any([cancelSignal, AbortSignal.timeout(TIMEOUT_MS)]),
+    },
   );
 
   const outputText = interaction.output_text;
