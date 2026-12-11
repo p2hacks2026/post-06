@@ -35,7 +35,7 @@
 
 ### `GET /api/health`
 
-動作確認用。`{ "status": "ok", "models": ["gemini-3.5-flash", ...] }` が返ります。
+動作確認用。`{ "status": "ok", "models": [...], "thinkingLevel": "low", "prompt": "melo.md" }` のように、今の設定が返ります。
 
 ### フロントから呼ぶ例
 
@@ -128,6 +128,38 @@ npm run models
 GEMINI_MODEL=gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite
 ```
 
+## 精度（メロさ）を上げる・比べる
+
+出来を良くする方法は3つあります。`.env` を書き換えて、サーバーを起動し直すと切り替わります。
+
+| 方法 | `.env` の設定 | 速さ |
+| --- | --- | --- |
+| プロンプトを変える | `GEMINI_PROMPT=melo-v2.md` | 変わらない |
+| AI に考えさせる量を増やす | `GEMINI_THINKING_LEVEL=medium`（または `high`） | 遅くなる |
+| 上位のモデルを使う | `GEMINI_MODEL=gemini-4-hydrogen,gemini-3.5-flash` | 遅くなることがある |
+
+### 並べて比べる
+
+1つの文を、いくつかの設定で同時に変換して、出来と時間を並べて表示します。
+
+```bash
+npm run compare -- 明日ひま？
+```
+
+（PowerShell では `npm.cmd run compare -- 明日ひま？`）
+
+```
+■ いまの設定（melo.md / gemini-3.5-flash / low）
+  2.1秒
+  1. ...
+■ 新プロンプト（melo-v2.md / gemini-3.5-flash / low）
+  2.4秒
+  1. ...
+```
+
+比べる設定は `scripts/compare.js` の一番上の `SETUPS` を書き換えれば変えられます。
+1回試すたびに、設定の数だけ Gemini を呼ぶので、無料枠の回数を使います。
+
 ## プロンプトを編集する（プロンプト担当向け）
 
 **`prompts/melo.md` だけ編集すれば OK です。** プログラムを触る必要はありません。
@@ -136,6 +168,8 @@ GEMINI_MODEL=gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite
 - `---USER---` の下：毎回 AI に渡す依頼文。`{{text}}` に入力文が入ります（消さないでください）
 - 保存すると、次のリクエストから反映されます（再起動不要）
 - 「候補を3つ JSON で返す」はプログラム側で強制しているので、書かなくても大丈夫です
+- `prompts/melo-v2.md` は改善案です（お手本の例・3つの候補の役割・長さのルールなどを追加）。良いところがあれば `melo.md` に取り込んでください
+- 新しいファイルを作って試すこともできます（例：`prompts/melo-v3.md` を作って `.env` に `GEMINI_PROMPT=melo-v3.md`）
 
 ## 設定（`.env`）
 
@@ -143,6 +177,8 @@ GEMINI_MODEL=gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Gemini の API キー（必須） | |
 | `GEMINI_MODEL` | 使うモデル（カンマ区切りで予備も指定）。空ならおすすめの順番 | `gemini-3.5-flash,gemini-3.8-flash` |
+| `GEMINI_THINKING_LEVEL` | AI に考えさせる量（`minimal` / `low` / `medium` / `high`）。空なら `low` | `medium` |
+| `GEMINI_PROMPT` | 使うプロンプト（`prompts` フォルダのファイル名）。空なら `melo.md` | `melo-v2.md` |
 | `PORT` | サーバーのポート | `3000` |
 | `CORS_ORIGIN` | 呼び出しを許可するフロントの URL（カンマ区切り）。空なら全部許可 | `http://localhost:5173` |
 
@@ -151,10 +187,12 @@ GEMINI_MODEL=gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite
 ```
 backend/
 ├── prompts/melo.md       … プロンプト（プロンプト担当が編集）
+├── prompts/melo-v2.md    … プロンプトの改善案
 ├── src/index.js          … サーバー本体・API の入口・CORS
 ├── src/gemini.js         … Gemini API を呼ぶ処理
-├── src/prompt.js         … prompts/melo.md を読み込む処理
+├── src/prompt.js         … プロンプトのファイルを読み込む処理
 ├── scripts/listModels.js … 使えるモデル一覧を表示（npm run models）
+├── scripts/compare.js    … 設定ごとの出来と時間を比べる（npm run compare）
 ├── .env.example          … .env のひな形（.env は Git に入れない）
 └── package.json
 ```
@@ -166,3 +204,4 @@ backend/
 | `npm run dev` | 開発用に起動（`src/` のファイルを保存すると自動で再起動） |
 | `npm start` | 本番用に起動（自動再起動なし） |
 | `npm run models` | 使えるモデルの一覧を表示 |
+| `npm run compare -- 文章` | いくつかの設定で変換して、出来と時間を比べる |

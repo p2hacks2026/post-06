@@ -13,6 +13,10 @@ export const MODELS = (process.env.GEMINI_MODEL || DEFAULT_MODELS)
   .map((m) => m.trim())
   .filter(Boolean);
 
+// AI に考えさせる量。.env の GEMINI_THINKING_LEVEL で変更できます。
+// minimal / low / medium / high の順に、出来が良くなりやすいかわりに遅くなります。
+export const THINKING_LEVEL = process.env.GEMINI_THINKING_LEVEL || "low";
+
 // 返事が遅いとき、次のモデルにも同時に頼み始めるまでの時間（ミリ秒）。
 // 先に返ってきたほうを使い、残りは取り消します。
 const HEDGE_DELAY_MS = 4_000;
@@ -39,6 +43,25 @@ function getClient() {
 // エラーから HTTP ステータス（429 や 503 など）を取り出す。なければ undefined
 function getStatus(err) {
   return typeof err?.status === "number" ? err.status : undefined;
+}
+
+/**
+ * エラーを、ログに出しやすい短い文にします（例：「400 API key not valid...」）。
+ * @param {unknown} err
+ * @returns {string}
+ */
+export function describeError(err) {
+  const status = getStatus(err);
+  let message;
+  try {
+    // Gemini のエラーは、本当の理由が body（JSON の文字列）の中に入っている
+    const body = JSON.parse(err?.body);
+    message = (Array.isArray(body) ? body[0] : body)?.error?.message;
+  } catch {
+    // body が JSON でなければ、ふつうのエラーメッセージを使う
+  }
+  message ??= err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  return [status, message.split("\n")[0].slice(0, 150)].filter(Boolean).join(" ");
 }
 
 /**
@@ -84,7 +107,7 @@ export async function convertToMelo(text) {
       controllers.push(controller);
       running++;
 
-      convertWithModel(model, prompt, controller.signal).then(
+      generateOnce(model, prompt, { signal: controller.signal }).then(
         (candidates) => {
           running--;
           if (finished) return;
@@ -101,9 +124,8 @@ export async function convertToMelo(text) {
             finish(() => reject(err));
             return;
           }
-          const reason = status ?? (err instanceof Error ? `${err.name}: ${err.message}` : String(err));
           const next = nextIndex < MODELS.length ? "。次のモデルを試します" : "";
-          console.warn(`[gemini] ${model} が失敗（${reason}、${seconds()}秒）${next}`);
+          console.warn(`[gemini] ${model} が失敗（${describeError(err)}、${seconds()}秒）${next}`);
           startNext();
         },
       );
@@ -121,7 +143,19 @@ export async function convertToMelo(text) {
   });
 }
 
-async function convertWithModel(model, { systemInstruction, input }, cancelSignal) {
+/**
+ * 1つのモデルに1回だけ頼んで、候補を3つ受け取ります（予備のモデルは使いません）。
+ * npm run compare からも使います。
+ * @param {string} model モデル名
+ * @param {{ systemInstruction: string, input: string }} prompt buildPrompt の結果
+ * @param {{ signal?: AbortSignal, thinkingLevel?: string, timeoutMs?: number }} [options]
+ * @returns {Promise<string[]>}
+ */
+export async function generateOnce(
+  model,
+  { systemInstruction, input },
+  { signal = new AbortController().signal, thinkingLevel = THINKING_LEVEL, timeoutMs = TIMEOUT_MS } = {},
+) {
   const interaction = await getClient().interactions.create(
     {
       model,
@@ -129,7 +163,7 @@ async function convertWithModel(model, { systemInstruction, input }, cancelSigna
       input,
       generation_config: {
         temperature: 1.0, // 高めにすると表現のバリエーションが増えます
-        thinking_level: "low", // 考えすぎないようにして、返事を速くします
+        thinking_level: thinkingLevel, // 考える量（少ないほど速い）
       },
       // 「candidates に文字列を3つ入れた JSON」で返すように指定します
       response_format: {
@@ -153,7 +187,7 @@ async function convertWithModel(model, { systemInstruction, input }, cancelSigna
       // 同じモデルでのやり直しはしない（遅くなるだけなので、すぐ次のモデルへ）
       retries: { strategy: "none" },
       // 「取り消し」と「時間切れ」のどちらかが起きたら止める
-      signal: AbortSignal.any([cancelSignal, AbortSignal.timeout(TIMEOUT_MS)]),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
     },
   );
 
