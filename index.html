@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MELO. | メロい文章変換</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="intro">
+      <h1>MELO.</h1>
+      <p>そっけない文章を<br>メロい文章に変換します<span class="accent" aria-hidden="true">♡</span></p>
+      <span class="hearts" aria-hidden="true">♡<small>♡</small></span>
+    </header>
+
+    <form id="converter">
+      <div class="input-card">
+        <label class="sr-only" for="message">変換する文章</label>
+        <textarea id="message" maxlength="100" placeholder="ここに文章を入力してください" aria-describedby="character-count"></textarea>
+        <div class="count" id="character-count">0 / 100</div>
+      </div>
+      <button class="convert" id="convert" type="submit" disabled>
+        <span aria-hidden="true">✦</span> <span id="convert-label">変換する</span>
+      </button>
+    </form>
+
+    <section class="results" aria-labelledby="results-heading">
+      <h2 id="results-heading"><span class="accent" aria-hidden="true">✦</span> 変換結果</h2>
+      <ul id="candidates"></ul>
+      <p id="status" class="status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
