@@ -2,7 +2,7 @@
 
 チャットの文章を Gemini API で「メロい」文章に変換し、候補を3つ返す API です。
 
-- 言語：Node.js（TypeScript）
+- 言語：Node.js（JavaScript）
 - フレームワーク：Express
 - AI：Gemini API（`@google/genai`、モデルは `gemini-3.5-flash` → 混雑時は `gemini-3.8-flash` → `gemini-3.5-flash-lite` の順に自動で切り替え）
 
@@ -54,6 +54,9 @@ if (res.ok) {
 ## ローカルで起動する手順
 
 Node.js 22 以上が必要です（`node -v` で確認）。
+
+> **Windows の PowerShell で `npm` がエラーになるとき**
+> 「このシステムではスクリプトの実行が無効になっているため…」と出たら、`npm` の代わりに `npm.cmd` と打ってください（例：`npm.cmd install`、`npm.cmd run dev`）。
 
 1. `backend` フォルダに移動する
 
@@ -146,10 +149,10 @@ GEMINI_MODEL=gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite
 ```
 backend/
 ├── prompts/melo.md       … プロンプト（プロンプト担当が編集）
-├── src/index.ts          … サーバー本体・API の入口・CORS
-├── src/gemini.ts         … Gemini API を呼ぶ処理
-├── src/prompt.ts         … prompts/melo.md を読み込む処理
-├── scripts/listModels.ts … 使えるモデル一覧を表示（npm run models）
+├── src/index.js          … サーバー本体・API の入口・CORS
+├── src/gemini.js         … Gemini API を呼ぶ処理
+├── src/prompt.js         … prompts/melo.md を読み込む処理
+├── scripts/listModels.js … 使えるモデル一覧を表示（npm run models）
 ├── .env.example          … .env のひな形（.env は Git に入れない）
 └── package.json
 ```
@@ -158,7 +161,6 @@ backend/
 
 | コマンド | 内容 |
 | --- | --- |
-| `npm run dev` | 開発用に起動（保存で自動再起動） |
-| `npm run typecheck` | 型エラーがないかチェック |
-| `npm run build` | `dist/` に JavaScript を出力 |
-| `npm start` | `build` した後の本番用起動 |
+| `npm run dev` | 開発用に起動（`src/` のファイルを保存すると自動で再起動） |
+| `npm start` | 本番用に起動（自動再起動なし） |
+| `npm run models` | 使えるモデルの一覧を表示 |

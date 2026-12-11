@@ -20,13 +20,13 @@ app.use(cors({ origin: allowedOrigins.length > 0 ? allowedOrigins : true }));
 app.use(express.json({ limit: "10kb" }));
 
 // 動作確認用：ブラウザで http://localhost:3000/api/health を開くと確認できます
-app.get("/api/health", (_req, res) => {
+app.get("/api/health", (req, res) => {
   res.json({ status: "ok", models: MODELS });
 });
 
 // メイン API：{ "text": "..." } を受け取り、{ "candidates": [...] } を返します
 app.post("/api/convert", async (req, res) => {
-  const text: unknown = req.body?.text;
+  const text = req.body?.text;
 
   if (typeof text !== "string" || text.trim() === "") {
     res.status(400).json({ error: "text（文字列）を送ってください" });
@@ -46,8 +46,8 @@ app.post("/api/convert", async (req, res) => {
   }
 });
 
-// JSON の形が壊れているときなどのエラー
-app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+// JSON の形が壊れているときなどのエラー（引数が4つあると Express がエラー処理用だと判断します）
+app.use((err, req, res, next) => {
   console.error(err);
   res.status(400).json({ error: "リクエストの形式が正しくありません" });
 });

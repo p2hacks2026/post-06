@@ -9,12 +9,12 @@ const PROMPT_FILE = fileURLToPath(new URL("../prompts/melo.md", import.meta.url)
 const SYSTEM_MARK = "---SYSTEM---";
 const USER_MARK = "---USER---";
 
-export type BuiltPrompt = {
-  systemInstruction: string;
-  input: string;
-};
-
-export async function buildPrompt(text: string): Promise<BuiltPrompt> {
+/**
+ * プロンプトファイルを読み込み、入力文を埋め込んで返します。
+ * @param {string} text ユーザーが入力した文章
+ * @returns {Promise<{ systemInstruction: string, input: string }>}
+ */
+export async function buildPrompt(text) {
   // 毎回ファイルを読み直すので、編集がすぐ反映されます
   const raw = await readFile(PROMPT_FILE, "utf8");
 

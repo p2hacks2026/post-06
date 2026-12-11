@@ -3,6 +3,5 @@
 .env.*
 !.env.example
 
-# ライブラリとビルド結果
+# ライブラリ
 node_modules/
-dist/

@@ -20,9 +20,9 @@ const MAX_RETRIES = 1;
 // この HTTP ステータスのときは「混雑・一時的なエラー」とみなして次のモデルを試す
 const RETRYABLE_STATUS = new Set([404, 408, 429, 500, 502, 503, 504]);
 
-let client: GoogleGenAI | undefined;
+let client;
 
-function getClient(): GoogleGenAI {
+function getClient() {
   if (!client) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
@@ -33,18 +33,20 @@ function getClient(): GoogleGenAI {
   return client;
 }
 
-function getStatus(err: unknown): number | undefined {
-  if (err && typeof err === "object" && "status" in err) {
-    const status = (err as { status: unknown }).status;
-    return typeof status === "number" ? status : undefined;
-  }
-  return undefined;
+// エラーから HTTP ステータス（429 や 503 など）を取り出す。なければ undefined
+function getStatus(err) {
+  return typeof err?.status === "number" ? err.status : undefined;
 }
 
-export async function convertToMelo(text: string): Promise<string[]> {
+/**
+ * 文章をメロい文章に変換して、候補を3つ返します。
+ * @param {string} text ユーザーが入力した文章
+ * @returns {Promise<string[]>} 候補3つ
+ */
+export async function convertToMelo(text) {
   const { systemInstruction, input } = await buildPrompt(text);
 
-  let lastError: unknown;
+  let lastError;
   for (const model of MODELS) {
     try {
       return await convertWithModel(model, systemInstruction, input);
@@ -61,55 +63,49 @@ export async function convertToMelo(text: string): Promise<string[]> {
   throw lastError;
 }
 
-async function convertWithModel(
-  model: string,
-  systemInstruction: string,
-  input: string,
-): Promise<string[]> {
-  const interaction = await getClient().interactions.create({
-    model,
-    system_instruction: systemInstruction,
-    input,
-    generation_config: {
-      temperature: 1.0, // 高めにすると表現のバリエーションが増えます
-      thinking_level: "low", // 考えすぎないようにして、返事を速くします
-    },
-    // 「candidates に文字列を3つ入れた JSON」で返すように指定します
-    response_format: {
-      type: "text",
-      mime_type: "application/json",
-      schema: {
-        type: "object",
-        properties: {
-          candidates: {
-            type: "array",
-            items: { type: "string" },
-            minItems: CANDIDATE_COUNT,
-            maxItems: CANDIDATE_COUNT,
+async function convertWithModel(model, systemInstruction, input) {
+  const interaction = await getClient().interactions.create(
+    {
+      model,
+      system_instruction: systemInstruction,
+      input,
+      generation_config: {
+        temperature: 1.0, // 高めにすると表現のバリエーションが増えます
+        thinking_level: "low", // 考えすぎないようにして、返事を速くします
+      },
+      // 「candidates に文字列を3つ入れた JSON」で返すように指定します
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: {
+          type: "object",
+          properties: {
+            candidates: {
+              type: "array",
+              items: { type: "string" },
+              minItems: CANDIDATE_COUNT,
+              maxItems: CANDIDATE_COUNT,
+            },
           },
+          required: ["candidates"],
         },
-        required: ["candidates"],
       },
     },
-  }, { timeout: TIMEOUT_MS, maxRetries: MAX_RETRIES });
+    { timeout: TIMEOUT_MS, maxRetries: MAX_RETRIES },
+  );
 
   const outputText = interaction.output_text;
   if (!outputText) {
     throw new Error("Gemini から空の返事が返ってきました");
   }
 
-  const parsed: unknown = JSON.parse(outputText);
-  const candidates =
-    parsed && typeof parsed === "object" && "candidates" in parsed
-      ? (parsed as { candidates: unknown }).candidates
-      : undefined;
-
+  const candidates = JSON.parse(outputText)?.candidates;
   if (!Array.isArray(candidates)) {
     throw new Error("Gemini の返事に candidates がありません");
   }
 
   const cleaned = candidates
-    .filter((c): c is string => typeof c === "string")
+    .filter((c) => typeof c === "string")
     .map((c) => c.trim())
     .filter((c) => c.length > 0)
     .slice(0, CANDIDATE_COUNT);
