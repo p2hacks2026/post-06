@@ -1,0 +1,8 @@
+# APIキーなどの秘密情報（絶対に Git に入れない）
+.env
+.env.*
+!.env.example
+
+# ライブラリとビルド結果
+node_modules/
+dist/

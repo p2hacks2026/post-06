@@ -1,0 +1,156 @@
+# メロ変換 API（バックエンド）
+
+チャットの文章を Gemini API で「メロい」文章に変換し、候補を3つ返す API です。
+
+- 言語：Node.js（TypeScript）
+- フレームワーク：Express
+- AI：Gemini API（`@google/genai`、モデルは `gemini-3.8-flash`）
+
+## API の使い方
+
+### `POST /api/convert`
+
+リクエスト：
+
+```json
+{ "text": "明日ひま？" }
+```
+
+レスポンス（成功時 `200`）：
+
+```json
+{ "candidates": ["...", "...", "..."] }
+```
+
+エラー時は `{ "error": "メッセージ" }` が返ります。
+
+| ステータス | 意味 |
+| --- | --- |
+| 400 | `text` が空・文字列でない・500文字を超えている、または JSON が壊れている |
+| 502 | Gemini の呼び出しに失敗した（APIキーの間違い、混雑など） |
+
+### `GET /api/health`
+
+動作確認用。`{ "status": "ok", "model": "gemini-3.8-flash" }` が返ります。
+
+### フロントから呼ぶ例
+
+```js
+const res = await fetch("http://localhost:3000/api/convert", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ text: "明日ひま？" }),
+});
+const data = await res.json();
+if (res.ok) {
+  console.log(data.candidates); // ["...", "...", "..."]
+} else {
+  console.error(data.error);
+}
+```
+
+## ローカルで起動する手順
+
+Node.js 22 以上が必要です（`node -v` で確認）。
+
+1. `backend` フォルダに移動する
+
+   ```bash
+   cd backend
+   ```
+
+2. ライブラリをインストールする（最初の1回だけ）
+
+   ```bash
+   npm install
+   ```
+
+3. `.env` を作る
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   `.env` を開いて、`GEMINI_API_KEY=` の後ろに API キーを貼り付けます。
+   キーは [Google AI Studio](https://aistudio.google.com/apikey) で作れます。
+   **`.env` は Git に含まれない設定になっています。キーをチャットや GitHub に貼らないでください。**
+
+4. サーバーを起動する
+
+   ```bash
+   npm run dev
+   ```
+
+   `メロ変換 API 起動: http://localhost:3000` と出れば成功です。
+   ファイルを保存すると自動で再起動します。止めるときは `Ctrl + C`。
+
+## 動作確認
+
+サーバーを起動したまま、別のターミナルで実行します。
+
+```bash
+curl http://localhost:3000/api/health
+```
+
+```bash
+curl -X POST http://localhost:3000/api/convert -H "Content-Type: application/json" -d '{"text":"明日ひま？"}'
+```
+
+候補が3つ入った JSON が返ってくれば OK です。
+
+### うまくいかないとき
+
+- `502` が返る → サーバーを起動したターミナルにエラーの詳細が出ます。
+  - `API key not valid` → `.env` のキーを確認
+  - モデルが見つからない系のエラー → 次の「モデルを変える」を参照
+- `fetch` で CORS エラーが出る → `.env` の `CORS_ORIGIN` にフロントの URL（例：`http://localhost:5173`）を書くか、空にする
+
+## モデルを変える
+
+自分の API キーで使えるモデルの一覧を表示できます。
+
+```bash
+npm run models
+```
+
+使いたいモデル名を `.env` の `GEMINI_MODEL=` に書いて、サーバーを起動し直してください。
+
+## プロンプトを編集する（プロンプト担当向け）
+
+**`prompts/melo.md` だけ編集すれば OK です。** プログラムを触る必要はありません。
+
+- `---SYSTEM---` の下：AI の役割やルール
+- `---USER---` の下：毎回 AI に渡す依頼文。`{{text}}` に入力文が入ります（消さないでください）
+- 保存すると、次のリクエストから反映されます（再起動不要）
+- 「候補を3つ JSON で返す」はプログラム側で強制しているので、書かなくても大丈夫です
+
+## 設定（`.env`）
+
+| 名前 | 説明 | 例 |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Gemini の API キー（必須） | |
+| `GEMINI_MODEL` | 使うモデル | `gemini-3.8-flash` |
+| `PORT` | サーバーのポート | `3000` |
+| `CORS_ORIGIN` | 呼び出しを許可するフロントの URL（カンマ区切り）。空なら全部許可 | `http://localhost:5173` |
+
+## ファイル構成
+
+```
+backend/
+├── prompts/melo.md       … プロンプト（プロンプト担当が編集）
+├── src/index.ts          … サーバー本体・API の入口・CORS
+├── src/gemini.ts         … Gemini API を呼ぶ処理
+├── src/prompt.ts         … prompts/melo.md を読み込む処理
+├── scripts/listModels.ts … 使えるモデル一覧を表示（npm run models）
+├── .env.example          … .env のひな形（.env は Git に入れない）
+└── package.json
+```
+
+## その他のコマンド
+
+| コマンド | 内容 |
+| --- | --- |
+| `npm run dev` | 開発用に起動（保存で自動再起動） |
+| `npm run typecheck` | 型エラーがないかチェック |
+| `npm run build` | `dist/` に JavaScript を出力 |
+| `npm start` | `build` した後の本番用起動 |
