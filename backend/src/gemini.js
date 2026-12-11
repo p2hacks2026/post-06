@@ -57,7 +57,8 @@ export async function convertToMelo(text) {
       if (status !== undefined && !RETRYABLE_STATUS.has(status)) {
         throw err;
       }
-      console.warn(`[gemini] ${model} が失敗（${status ?? "timeout等"}）。次のモデルを試します`);
+      const reason = status ?? (err instanceof Error ? `${err.name}: ${err.message}` : String(err));
+      console.warn(`[gemini] ${model} が失敗（${reason}）。次のモデルを試します`);
     }
   }
   throw lastError;
