@@ -6,7 +6,19 @@ import { buildPrompt } from "./prompt.js";
 export const CANDIDATE_COUNT = 3;
 
 // 使うモデル。.env の GEMINI_MODEL で変更できます。
-export const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+// カンマ区切りで複数書くと、前のモデルが混雑・回数制限で失敗したときに次のモデルを試します。
+const DEFAULT_MODELS = "gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite";
+export const MODELS = (process.env.GEMINI_MODEL || DEFAULT_MODELS)
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
+
+// 1つのモデルにかける時間の上限（ミリ秒）と、同じモデルでのやり直し回数
+const TIMEOUT_MS = 15_000;
+const MAX_RETRIES = 1;
+
+// この HTTP ステータスのときは「混雑・一時的なエラー」とみなして次のモデルを試す
+const RETRYABLE_STATUS = new Set([404, 408, 429, 500, 502, 503, 504]);
 
 let client: GoogleGenAI | undefined;
 
@@ -21,11 +33,41 @@ function getClient(): GoogleGenAI {
   return client;
 }
 
+function getStatus(err: unknown): number | undefined {
+  if (err && typeof err === "object" && "status" in err) {
+    const status = (err as { status: unknown }).status;
+    return typeof status === "number" ? status : undefined;
+  }
+  return undefined;
+}
+
 export async function convertToMelo(text: string): Promise<string[]> {
   const { systemInstruction, input } = await buildPrompt(text);
 
+  let lastError: unknown;
+  for (const model of MODELS) {
+    try {
+      return await convertWithModel(model, systemInstruction, input);
+    } catch (err) {
+      lastError = err;
+      const status = getStatus(err);
+      // 時間切れ（status なし）や混雑系なら次のモデルへ。それ以外（キー間違いなど）はすぐ諦める
+      if (status !== undefined && !RETRYABLE_STATUS.has(status)) {
+        throw err;
+      }
+      console.warn(`[gemini] ${model} が失敗（${status ?? "timeout等"}）。次のモデルを試します`);
+    }
+  }
+  throw lastError;
+}
+
+async function convertWithModel(
+  model: string,
+  systemInstruction: string,
+  input: string,
+): Promise<string[]> {
   const interaction = await getClient().interactions.create({
-    model: MODEL,
+    model,
     system_instruction: systemInstruction,
     input,
     generation_config: {
@@ -49,7 +91,7 @@ export async function convertToMelo(text: string): Promise<string[]> {
         required: ["candidates"],
       },
     },
-  });
+  }, { timeout: TIMEOUT_MS, maxRetries: MAX_RETRIES });
 
   const outputText = interaction.output_text;
   if (!outputText) {

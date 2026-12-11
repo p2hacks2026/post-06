@@ -3,7 +3,7 @@
 import "dotenv/config"; // backend/.env の中身を process.env に読み込む（一番最初に書く）
 import express from "express";
 import cors from "cors";
-import { convertToMelo, MODEL } from "./gemini.js";
+import { convertToMelo, MODELS } from "./gemini.js";
 
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_TEXT_LENGTH = 500; // 長すぎる入力は断る（API 料金・時間の節約）
@@ -21,7 +21,7 @@ app.use(express.json({ limit: "10kb" }));
 
 // 動作確認用：ブラウザで http://localhost:3000/api/health を開くと確認できます
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", model: MODEL });
+  res.json({ status: "ok", models: MODELS });
 });
 
 // メイン API：{ "text": "..." } を受け取り、{ "candidates": [...] } を返します
@@ -53,7 +53,7 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 });
 
 app.listen(PORT, () => {
-  console.log(`メロ変換 API 起動: http://localhost:${PORT}  (model: ${MODEL})`);
+  console.log(`メロ変換 API 起動: http://localhost:${PORT}  (models: ${MODELS.join(", ")})`);
   if (!process.env.GEMINI_API_KEY) {
     console.warn("⚠ GEMINI_API_KEY が未設定です。backend/.env を作ってください");
   }

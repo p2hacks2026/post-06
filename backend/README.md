@@ -4,7 +4,7 @@
 
 - 言語：Node.js（TypeScript）
 - フレームワーク：Express
-- AI：Gemini API（`@google/genai`、モデルは `gemini-3.8-flash`）
+- AI：Gemini API（`@google/genai`、モデルは `gemini-3.5-flash` → 混雑時は `gemini-3.8-flash` → `gemini-3.5-flash-lite` の順に自動で切り替え）
 
 ## API の使い方
 
@@ -27,11 +27,13 @@
 | ステータス | 意味 |
 | --- | --- |
 | 400 | `text` が空・文字列でない・500文字を超えている、または JSON が壊れている |
-| 502 | Gemini の呼び出しに失敗した（APIキーの間違い、混雑など） |
+| 502 | Gemini の呼び出しに失敗した（APIキーの間違い、全部のモデルが混雑など） |
+
+変換には数秒かかります（ふだんは2〜8秒、混雑時は最大で数十秒）。フロントでは「変換中…」の表示を出してください。
 
 ### `GET /api/health`
 
-動作確認用。`{ "status": "ok", "model": "gemini-3.8-flash" }` が返ります。
+動作確認用。`{ "status": "ok", "models": ["gemini-3.5-flash", ...] }` が返ります。
 
 ### フロントから呼ぶ例
 
@@ -102,6 +104,7 @@ curl -X POST http://localhost:3000/api/convert -H "Content-Type: application/jso
 
 - `502` が返る → サーバーを起動したターミナルにエラーの詳細が出ます。
   - `API key not valid` → `.env` のキーを確認
+  - `high demand`（503）や `Rate limit`（429）→ Google 側の混雑や、無料枠の回数制限です。少し待つか、`GEMINI_MODEL` の予備モデルを増やしてください
   - モデルが見つからない系のエラー → 次の「モデルを変える」を参照
 - `fetch` で CORS エラーが出る → `.env` の `CORS_ORIGIN` にフロントの URL（例：`http://localhost:5173`）を書くか、空にする
 
@@ -114,6 +117,11 @@ npm run models
 ```
 
 使いたいモデル名を `.env` の `GEMINI_MODEL=` に書いて、サーバーを起動し直してください。
+カンマ区切りで複数書くと、前のモデルが混雑（503）や回数制限（429）で失敗したときに、次のモデルを自動で試します。
+
+```
+GEMINI_MODEL=gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite
+```
 
 ## プロンプトを編集する（プロンプト担当向け）
 
@@ -129,7 +137,7 @@ npm run models
 | 名前 | 説明 | 例 |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Gemini の API キー（必須） | |
-| `GEMINI_MODEL` | 使うモデル | `gemini-3.8-flash` |
+| `GEMINI_MODEL` | 使うモデル（カンマ区切りで予備も指定）。空ならおすすめの順番 | `gemini-3.5-flash,gemini-3.8-flash` |
 | `PORT` | サーバーのポート | `3000` |
 | `CORS_ORIGIN` | 呼び出しを許可するフロントの URL（カンマ区切り）。空なら全部許可 | `http://localhost:5173` |
 
