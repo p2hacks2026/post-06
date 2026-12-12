@@ -24,6 +24,10 @@
   const improvement = document.querySelector('#chat-improvement');
   const savedNote = document.querySelector('#chat-saved');
 
+  // サーバーから開いた画面なら、その同じサーバーに頼む（ほかの人のパソコンやスマホからでも動く）。
+  // HTML ファイルを直接開いたとき（file://）だけ、このパソコンのサーバーに頼む。
+  const apiOrigin = (location.protocol === 'file:' ? 'http://localhost:3000' : '');
+
   let history = [];
   let activeRequest = null;
   let chatPosition = 'latest';
@@ -155,7 +159,7 @@
     const payload = entry ? [...history, entry] : history;
     let contentAdded = false;
     try {
-      const response = await fetch(`http://localhost:3000/api/chat/${action}`, {
+      const response = await fetch(`${apiOrigin}/api/chat/${action}`, {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({ history: payload }),

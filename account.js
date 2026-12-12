@@ -5,7 +5,9 @@
   // 登録すると、サーバーから合い言葉（token）がもらえるので、このブラウザに保存します。
   // （ブラウザのデータを消すと、同じユーザーとして入れなくなります）
 
-  const API_BASE = 'http://localhost:3000/api';
+  // サーバーから開いた画面なら、その同じサーバーに頼む（ほかの人のパソコンやスマホからでも動く）。
+  // HTML ファイルを直接開いたとき（file://）だけ、このパソコンのサーバーに頼む。
+  const API_BASE = `${(location.protocol === 'file:' ? 'http://localhost:3000' : '')}/api`;
   const TOKEN_KEY = 'onetsu.token';
   const GENDER_LABELS = { male: '男性', female: '女性', other: 'その他', none: '回答しない' };
   const SCORE_FIELDS = [
