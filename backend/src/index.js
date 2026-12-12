@@ -3,6 +3,7 @@
 import "dotenv/config"; // backend/.env の中身を process.env に読み込む（一番最初に書く）
 import express from "express";
 import cors from "cors";
+import { networkInterfaces } from "node:os";
 import { fileURLToPath } from "node:url";
 import { convertToMelo, describeError, MODELS, THINKING_LEVEL } from "./gemini.js";
 import { PROMPT_NAME } from "./prompt.js";
@@ -68,6 +69,12 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`メロ変換 API 起動: http://localhost:${PORT}`);
+  // 同じ Wi-Fi のほかの人は、こちらの住所で開けます
+  for (const nets of Object.values(networkInterfaces())) {
+    for (const net of nets ?? []) {
+      if (net.family === "IPv4" && !net.internal) console.log(`  ほかの人はこちら: http://${net.address}:${PORT}`);
+    }
+  }
   console.log(`  モデル: ${MODELS.join(", ")} / 考える量: ${THINKING_LEVEL} / プロンプト: ${PROMPT_NAME}`);
   if (!process.env.GEMINI_API_KEY) {
     console.warn("⚠ GEMINI_API_KEY が未設定です。backend/.env を作ってください");
