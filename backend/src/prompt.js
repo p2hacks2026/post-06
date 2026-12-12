@@ -12,6 +12,9 @@ export const PROMPT_NAME = process.env.GEMINI_PROMPT || "melo.md";
 const SYSTEM_MARK = "---SYSTEM---";
 const USER_MARK = "---USER---";
 
+// 行の頭から終わりまでが mark だけの行（前後の空白はOK）を探す
+const markLine = (mark) => new RegExp(`^[ \\t]*${mark}[ \\t]*\\r?$`, "m");
+
 /**
  * プロンプトファイルを読み込み、入力文を埋め込んで返します。
  * @param {string} text ユーザーが入力した文章
@@ -26,16 +29,20 @@ export async function buildPrompt(text, promptName = PROMPT_NAME) {
   // 毎回ファイルを読み直すので、編集がすぐ反映されます
   const raw = await readFile(PROMPTS_DIR + promptName, "utf8");
 
-  const systemStart = raw.indexOf(SYSTEM_MARK);
-  const userStart = raw.indexOf(USER_MARK);
-  if (systemStart === -1 || userStart === -1 || userStart < systemStart) {
+  // 区切りは「その行に ---SYSTEM--- だけが書いてある行」だけを見ます。
+  // 説明文の中の `---SYSTEM---` のような文字は区切りとして扱いません。
+  const systemMatch = markLine(SYSTEM_MARK).exec(raw);
+  const userMatch = markLine(USER_MARK).exec(raw);
+  if (!systemMatch || !userMatch || userMatch.index < systemMatch.index) {
     throw new Error(
-      `prompts/${promptName} には "${SYSTEM_MARK}" と "${USER_MARK}" をこの順番で書いてください`,
+      `prompts/${promptName} には "${SYSTEM_MARK}" と "${USER_MARK}" を、それぞれ1行だけで、この順番で書いてください`,
     );
   }
 
-  const systemInstruction = raw.slice(systemStart + SYSTEM_MARK.length, userStart).trim();
-  const userTemplate = raw.slice(userStart + USER_MARK.length).trim();
+  const systemInstruction = raw
+    .slice(systemMatch.index + systemMatch[0].length, userMatch.index)
+    .trim();
+  const userTemplate = raw.slice(userMatch.index + userMatch[0].length).trim();
 
   if (!userTemplate.includes("{{text}}")) {
     throw new Error(`prompts/${promptName} の ---USER--- 部分に {{text}} がありません`);
