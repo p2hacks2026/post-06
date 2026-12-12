@@ -4,7 +4,7 @@
 
 - プロダクト名：お熱（おねつ）
 - 意味：相手を夢中にさせる・ときめかせる
-<img width="1024" height="1024" alt="onetsu-icon-28-onetsu-square-1024" src="https://github.com/user-attachments/assets/5f3b4650-691f-4eec-8fa8-d5956c5a3bc3" />
+<img width="120" height="120" alt="onetsu-icon-28-onetsu-square-1024" src="https://github.com/user-attachments/assets/5f3b4650-691f-4eec-8fa8-d5956c5a3bc3" />
 
 ## コンセプト
 そっけない一言を、刺さる一言に。
