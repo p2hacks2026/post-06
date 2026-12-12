@@ -259,48 +259,48 @@
   // ---- 最初に、登録済みかどうかを確認する ----
 
   // ---- はじめての人は、まず登録画面だけを出す ----
+  // ページを開いた直後は、HTML の時点で「登録画面だけ」の状態になっています（.app.onboarding）。
+  // 登録済みだと分かったら、メイン画面（文章変換）に進みます。
 
   const app = document.querySelector('.app');
-  const leadText = lead.textContent;
   const pageTitle = document.querySelector('#account-panel .page-header h1');
+  const ONBOARDING_LEAD = lead.textContent;
+  const MYPAGE_LEAD = '登録すると、メロ会話の採点結果が保存され、ランキングに参加できます。';
 
   function startOnboarding() {
-    $('#account-tab').click(); // マイページを開く
     app.classList.add('onboarding'); // 下のタブを隠して、登録するまでほかの画面に行けないようにする
+    $('#account-tab').click();
     pageTitle.textContent = 'ようこそ';
-    lead.textContent = 'はじめに、ユーザーネームと性別を登録してください。採点結果の保存とランキングに使います。';
-    lead.hidden = false;
-    nameInput.focus();
+    lead.textContent = ONBOARDING_LEAD;
   }
 
   function finishOnboarding() {
     if (!app.classList.contains('onboarding')) return;
     app.classList.remove('onboarding');
-    lead.textContent = leadText;
     pageTitle.textContent = 'マイページ';
-    $('#convert-tab').click(); // 登録できたらメイン画面へ
+    lead.textContent = MYPAGE_LEAD;
+    $('#convert-tab').click(); // メイン画面へ
   }
 
   async function start() {
-    // 合い言葉がなければ、サーバーに聞くまでもなく未登録なので、すぐ登録画面にする
-    if (!getToken()) startOnboarding();
     let problem = '';
     if (getToken()) {
       try {
         user = (await api('/me')).user;
       } catch (error) {
         // 合い言葉が使えない（サーバーのデータが消えた等）ときは、登録し直してもらう
-        if (error.status === 401) {
-          localStorage.removeItem(TOKEN_KEY);
-          startOnboarding();
-        } else {
-          problem = error.message;
-        }
+        if (error.status === 401) localStorage.removeItem(TOKEN_KEY);
+        else problem = error.message;
       }
     }
     render();
-    if (app.classList.contains('onboarding')) lead.hidden = false;
-    if (problem) setStatus(accountStatus, `${problem}（登録済みの場合は、サーバー起動後にページを再読み込みしてください）`, true);
+    if (user) {
+      finishOnboarding();
+    } else {
+      startOnboarding();
+      nameInput.focus();
+    }
+    if (problem) setStatus(accountStatus, `${problem}（サーバーが起動しているか確認して、ページを再読み込みしてください）`, true);
   }
 
   start();
