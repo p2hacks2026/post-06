@@ -3,19 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <title>MELO. | メロい文章変換</title>
+  <title>お熱 | メロい文章変換</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&family=Cormorant+Garamond:wght@600&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
   <script src="chat.js" defer></script>
   <script src="account.js" defer></script>
 </head>
 <body>
-  <main class="app">
-    <section id="convert-panel" class="convert-panel" role="tabpanel" aria-labelledby="convert-tab" tabindex="0">
+  <main class="app onboarding">
+    <section id="convert-panel" class="convert-panel" role="tabpanel" aria-labelledby="convert-tab" tabindex="0" hidden>
       <header class="intro">
-        <h1>MELO.</h1>
-        <p>そっけない文章を<br>メロい文章に変換します<span class="accent" aria-hidden="true">♡</span></p>
-        <span class="hearts" aria-hidden="true">♡<small>♡</small></span>
+        <h1>お熱</h1>
+        <span class="brand-sub" aria-hidden="true">ONETSU</span>
+        <p>そっけない一言を、刺さる一言に。</p>
       </header>
       <form id="converter">
         <div class="input-card">
@@ -24,12 +26,12 @@
           <div class="count" id="character-count">0 / 100</div>
         </div>
         <button class="convert" id="convert" type="submit" disabled>
-          <span aria-hidden="true">✦</span> <span id="convert-label">変換する</span>
+          <span id="convert-label">変換する</span>
         </button>
       </form>
 
       <section class="results" aria-labelledby="results-heading">
-        <h2 id="results-heading"><span class="accent" aria-hidden="true">✦</span> 変換結果</h2>
+        <h2 id="results-heading" class="section-label">RESULT<span class="sr-only">（変換結果）</span></h2>
         <ul id="candidates"></ul>
         <p id="status" class="status" role="status"></p>
       </section>
@@ -88,10 +90,10 @@
       <button class="sub-button" id="ranking-refresh" type="button">更新する</button>
     </section>
 
-    <section id="account-panel" class="page-panel" role="tabpanel" aria-labelledby="account-tab" tabindex="0" hidden>
+    <section id="account-panel" class="page-panel" role="tabpanel" aria-labelledby="account-tab" tabindex="0">
       <header class="page-header">
-        <h1>マイページ</h1>
-        <p id="account-lead">登録すると、メロ会話の採点結果が保存され、ランキングに参加できます。</p>
+        <h1>ようこそ</h1>
+        <p id="account-lead">はじめに、ユーザーネームと性別を登録してください。採点結果の保存とランキングに使います。</p>
       </header>
 
       <section id="profile" class="card" aria-labelledby="profile-heading" hidden>
@@ -112,12 +114,12 @@
         <p class="note" id="account-name-note">1〜20文字。ランキングに表示されます。</p>
         <fieldset class="gender-field">
           <legend class="field-label">性別</legend>
-          <label><input type="radio" name="gender" value="male" required> 男性</label>
+          <label><input type="radio" name="gender" value="male" required> 男</label>
           <label><input type="radio" name="gender" value="female"> 女性</label>
           <label><input type="radio" name="gender" value="other"> その他</label>
           <label><input type="radio" name="gender" value="none"> 回答しない</label>
         </fieldset>
-        <p class="note">ランキングには、最高点を出したときの判定モードが表示されます。</p>
+        <p class="note">ランキングには現在の性別（「回答しない」は非表示）と、最高点を出したときの判定モードが表示されます。</p>
         <p id="account-status" class="status" role="status"></p>
         <div class="form-buttons">
           <button class="sub-button" id="account-cancel" type="button" hidden>やめる</button>
@@ -135,10 +137,10 @@
 
     <div class="bottom-nav">
       <div class="tabs" role="tablist" aria-label="機能">
-        <button id="convert-tab" type="button" role="tab" aria-selected="true" aria-controls="convert-panel">文章変換</button>
+        <button id="convert-tab" type="button" role="tab" aria-selected="false" aria-controls="convert-panel" tabindex="-1">文章変換</button>
         <button id="chat-tab" type="button" role="tab" aria-selected="false" aria-controls="chat-panel" tabindex="-1">メロ会話</button>
         <button id="ranking-tab" type="button" role="tab" aria-selected="false" aria-controls="ranking-panel" tabindex="-1">ランキング</button>
-        <button id="account-tab" type="button" role="tab" aria-selected="false" aria-controls="account-panel" tabindex="-1">マイページ</button>
+        <button id="account-tab" type="button" role="tab" aria-selected="true" aria-controls="account-panel">マイページ</button>
       </div>
     </div>
   </main>

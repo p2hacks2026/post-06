@@ -1,21 +1,24 @@
 :root {
   color-scheme: light;
+  /* 型押しレザー：アイコンと同じグレージュ一色 */
   --font: 'Hiragino Sans', 'Yu Gothic UI', Meiryo, sans-serif;
-  --font-title: system-ui, sans-serif;
-  --text: #362b36;
-  --muted: #695666;
-  --accent: #ab4165;
-  --pink: #d8557e;
-  --pink-soft: #f9ccd8;
-  --background: #fff1f4;
-  --surface: #fffafb;
-  --white: #fff;
-  --button-start: #bd4168;
-  --button-end: #a92f58;
-  --button-disabled-text: #75384c;
-  --error: #9e2244;
-  --shadow: 0 16px 42px #b7466720;
-  --card-shadow: 0 3px 12px #b7466710;
+  --font-title: 'Shippori Mincho B1', 'Yu Mincho', serif;
+  --font-latin: 'Cormorant Garamond', Georgia, serif;
+  --text: #2f2c29;
+  --muted: #6f685f;
+  --accent: #2b2926;
+  --pink: #2f2c29;
+  --pink-soft: #c6bfb5;
+  --background: #cfc9c0;
+  --surface: #d9d4cc;
+  --white: #e9e5de;
+  --deboss: #c3bcb2;
+  --button-start: #2b2926;
+  --button-end: #2b2926;
+  --button-disabled-text: #8f887e;
+  --error: #a12a2a;
+  --shadow: 0 16px 42px #2b292626;
+  --card-shadow: 0 1px 0 #ffffff66, 0 2px 8px #2b292614;
   --radius-card: 22px;
   --radius-button: 15px;
   --radius-pill: 999px;
@@ -40,7 +43,7 @@ body {
   overflow: hidden;
   font: 1rem/1.55 var(--font);
   color: var(--text);
-  background: radial-gradient(ellipse at 50% 30%, var(--white), var(--background) 75%);
+  background: #b9b1a6;
 }
 
 .app {
@@ -53,9 +56,7 @@ body {
   grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   overflow: hidden;
   border-radius: var(--radius-card);
-  background:
-    radial-gradient(ellipse at 94% 33%, var(--pink-soft), transparent 49%),
-    linear-gradient(160deg, var(--background) 28%, var(--white) 83%);
+  background: linear-gradient(180deg, var(--background), #c6bfb5);
   box-shadow: var(--shadow);
 }
 
@@ -73,24 +74,31 @@ body {
 .intro { position: relative; margin-bottom: var(--space-md); }
 .intro h1 {
   margin: 0;
-  color: var(--pink);
-  font: italic 900 clamp(2.25rem, 8vw, 3rem)/1 var(--font-title);
-  letter-spacing: -.055em;
+  color: var(--deboss);
+  font: 800 clamp(2.5rem, 10vw, 3.25rem)/1.1 var(--font-title);
+  /* 型押し：左上に影、右下に光 */
+  text-shadow: -1px -1px 0 #00000038, 1px 1px 0 #ffffffb3;
 }
-.intro p { margin: var(--space-sm) 0 0; font-weight: 700; }
+.brand-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font: 600 .75rem/1 var(--font-latin);
+  letter-spacing: .45em;
+}
+.intro p { margin: var(--space-sm) 0 0; color: var(--muted); font-size: .875rem; }
 .accent { color: var(--accent); }
-.hearts {
-  position: absolute;
-  top: 0;
-  right: var(--space-sm);
-  color: var(--pink);
-  font: 2.75rem/1 var(--font-title);
-  transform: rotate(14deg);
+.section-label {
+  padding-bottom: var(--space-xs);
+  border-bottom: 1px solid var(--pink-soft);
+  color: var(--muted);
+  font: 600 .8125rem/1.2 var(--font-latin);
+  letter-spacing: .3em;
 }
-.hearts small { display: block; margin-left: var(--space-xl); font-size: 1.25rem; }
 
 .input-card {
   padding: var(--space-md);
+  border: 1px solid #b9b1a6;
   border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--card-shadow);
@@ -125,6 +133,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   color: var(--white);
   background: linear-gradient(120deg, var(--button-start), var(--button-end));
   font-weight: 700;
+  letter-spacing: .2em;
 }
 .convert:disabled { cursor: default; color: var(--button-disabled-text); background: var(--pink-soft); }
 .results { margin-top: var(--space-lg); }
@@ -272,6 +281,11 @@ h2 { margin: 0; font-size: 1rem; }
 .zero-score-replies li { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-reset { padding-inline: var(--space-md); color: var(--accent); }
 
+/* はじめての登録画面：下のタブと、登録以外の部分を隠す */
+.onboarding .bottom-nav,
+.onboarding #score-history { display: none !important; }
+.onboarding { grid-template-rows: minmax(0, 1fr); }
+
 /* ランキング・マイページ */
 .page-header { margin-bottom: var(--space-md); }
 .page-header h1 { margin: 0; color: var(--accent); font-size: 1.4rem; }
@@ -345,9 +359,20 @@ input[type="text"]:focus { outline: none; }
   background: var(--surface);
   box-shadow: var(--card-shadow);
 }
-.ranking-list li:nth-child(-n + 3) .rank { color: var(--pink); font-size: 1.1rem; }
+.ranking-list li:nth-child(-n + 3) .rank { color: var(--accent); font-size: 1.1rem; }
 .ranking-list .rank { font-weight: 900; color: var(--muted); }
 .ranking-list .rank-name { overflow-wrap: anywhere; }
+.rank-gender {
+  display: inline-block;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-pill);
+  font-size: .75rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.rank-gender.gender-female { color: var(--white); background: var(--accent); }
+.rank-gender.gender-male { color: var(--muted); background: var(--background); }
+.rank-gender.gender-other { color: var(--accent); background: var(--pink-soft); }
 .ranking-list strong { color: var(--accent); }
 .ranking-list .is-me { outline: 2px solid var(--accent); }
 .ranking-me {

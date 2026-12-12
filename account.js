@@ -9,7 +9,9 @@
   // HTML ファイルを直接開いたとき（file://）だけ、このパソコンのサーバーに頼む。
   const API_BASE = `${(location.protocol === 'file:' ? 'http://localhost:3000' : '')}/api`;
   const TOKEN_KEY = 'onetsu.token';
-  const GENDER_LABELS = { male: '男性', female: '女性', other: 'その他', none: '回答しない' };
+  const GENDER_LABELS = { male: '男', female: '女性', other: 'その他', none: '回答しない' };
+  // ランキングでの呼び方（女の子は丁寧に、男はそっけなく）。「回答しない」は出さない
+  const RANKING_GENDER = { male: '男', female: '女の子', other: 'その他' };
 
   const $ = (selector) => document.querySelector(selector);
   const lead = $('#account-lead');
@@ -113,6 +115,8 @@
         localStorage.setItem(TOKEN_KEY, data.token);
         user = data.user;
         loadScores();
+        render();
+        finishOnboarding();
       }
       render();
     } catch (error) {
@@ -214,9 +218,16 @@
     const rank = document.createElement('span');
     rank.className = 'rank';
     rank.textContent = `${row.rank}位`;
-    const name = document.createElement('span');
+    const name = document.createElement('div');
     name.className = 'rank-name';
     name.textContent = row.isMe ? `${row.name}（あなた）` : row.name;
+    const label = RANKING_GENDER[row.gender];
+    if (label) {
+      const gender = document.createElement('span');
+      gender.className = `rank-gender gender-${row.gender}`;
+      gender.textContent = label;
+      name.append(' ', gender);
+    }
     const mode = document.createElement('div');
     mode.className = 'note';
     mode.textContent = row.mode;
@@ -258,6 +269,30 @@
 
   // ---- 最初に、登録済みかどうかを確認する ----
 
+  // ---- はじめての人は、まず登録画面だけを出す ----
+  // ページを開いた直後は、HTML の時点で「登録画面だけ」の状態になっています（.app.onboarding）。
+  // 登録済みだと分かったら、メイン画面（文章変換）に進みます。
+
+  const app = document.querySelector('.app');
+  const pageTitle = document.querySelector('#account-panel .page-header h1');
+  const ONBOARDING_LEAD = lead.textContent;
+  const MYPAGE_LEAD = '登録すると、メロ会話の採点結果が保存され、ランキングに参加できます。';
+
+  function startOnboarding() {
+    app.classList.add('onboarding'); // 下のタブを隠して、登録するまでほかの画面に行けないようにする
+    $('#account-tab').click();
+    pageTitle.textContent = 'ようこそ';
+    lead.textContent = ONBOARDING_LEAD;
+  }
+
+  function finishOnboarding() {
+    if (!app.classList.contains('onboarding')) return;
+    app.classList.remove('onboarding');
+    pageTitle.textContent = 'マイページ';
+    lead.textContent = MYPAGE_LEAD;
+    $('#convert-tab').click(); // メイン画面へ
+  }
+
   async function start() {
     let problem = '';
     if (getToken()) {
@@ -270,7 +305,13 @@
       }
     }
     render();
-    if (problem) setStatus(accountStatus, `${problem}（登録済みの場合は、サーバー起動後にページを再読み込みしてください）`, true);
+    if (user) {
+      finishOnboarding();
+    } else {
+      startOnboarding();
+      nameInput.focus();
+    }
+    if (problem) setStatus(accountStatus, `${problem}（サーバーが起動しているか確認して、ページを再読み込みしてください）`, true);
   }
 
   start();

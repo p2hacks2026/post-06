@@ -126,7 +126,7 @@ export async function listScores(userId, limit = 50) {
 
 /**
  * ランキング：1人につき最高点1つで並べます。同点なら、先にその点を出した人が上です。
- * @returns {Promise<Array<{ rank: number, userId: string, name: string, best: number, mode: string, plays: number }>>}
+ * @returns {Promise<Array<{ rank: number, userId: string, name: string, gender: string, best: number, mode: string, plays: number }>>}
  */
 export async function ranking() {
   const users = new Map((await load("users.json")).map((u) => [u.id, u]));
@@ -143,7 +143,7 @@ export async function ranking() {
     byUser.set(s.userId, entry);
   }
   const rows = [...byUser]
-    .map(([userId, e]) => ({ userId, name: users.get(userId).name, best: e.best, mode: e.mode, bestAt: e.bestAt, plays: e.plays }))
+    .map(([userId, e]) => ({ userId, name: users.get(userId).name, gender: users.get(userId).gender, best: e.best, mode: e.mode, bestAt: e.bestAt, plays: e.plays }))
     .sort((a, b) => b.best - a.best || a.bestAt.localeCompare(b.bestAt));
   // 同点は同じ順位にする（例：1位, 2位, 2位, 4位）
   let rank = 0;
