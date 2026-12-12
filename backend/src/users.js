@@ -20,6 +20,7 @@ import {
   NAME_MAX_LENGTH,
   publicScore,
   publicUser,
+  battleRanking,
   ranking,
   updateUser,
 } from "./store.js";
@@ -118,4 +119,17 @@ usersRouter.get("/ranking", handle(async (req, res) => {
     me: mine && strip(mine),
     players: rows.length,
   });
+}));
+
+// 対戦の勝ち数ランキング（1位になったことがある人だけ）
+usersRouter.get("/ranking/battle", handle(async (req, res) => {
+  const me = await userFromRequest(req);
+  const rows = await battleRanking();
+  const mine = me ? rows.find((r) => r.userId === me.id) ?? null : null;
+  const strip = ({ userId, gender, ...row }) => ({
+    ...row,
+    ...(gender === "none" ? {} : { gender }),
+    isMe: Boolean(me && userId === me.id),
+  });
+  res.json({ ranking: rows.slice(0, RANKING_LIMIT).map(strip), me: mine && strip(mine), players: rows.length });
 }));

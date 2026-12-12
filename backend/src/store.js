@@ -154,3 +154,50 @@ export async function ranking() {
     return { rank, ...row };
   });
 }
+
+// ---- 対戦の記録（data/battles.json） ----
+
+/**
+ * 対戦の結果を1試合ぶん保存します。2人以上が返信した試合だけ呼びます（不戦勝は数えない）。
+ * @param {Array<{ userId: string, rank: number | null }>} players rank は返信しなかった人だけ null
+ */
+export async function recordBattle(players) {
+  const battles = await load("battles.json");
+  battles.push({ id: randomUUID(), players, createdAt: new Date().toISOString() });
+  await save("battles.json");
+}
+
+/**
+ * 対戦の勝ち数ランキング：1位になった回数の多い順。同じなら試合数が少ない人（勝率が高い人）が上。
+ * 連勝は、試合に出るたびに 1位なら+1、それ以外なら0に戻して数えます。
+ * @returns {Promise<Array<{ rank: number, userId: string, name: string, gender: string, wins: number, plays: number, streak: number, bestStreak: number }>>}
+ */
+export async function battleRanking() {
+  const users = new Map((await load("users.json")).map((u) => [u.id, u]));
+  const stats = new Map();
+  const battles = [...(await load("battles.json"))].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  for (const battle of battles) {
+    for (const { userId, rank } of battle.players) {
+      if (!users.has(userId)) continue;
+      const s = stats.get(userId) ?? { wins: 0, plays: 0, streak: 0, bestStreak: 0 };
+      s.plays++;
+      if (rank === 1) {
+        s.wins++;
+        s.streak++;
+        s.bestStreak = Math.max(s.bestStreak, s.streak);
+      } else {
+        s.streak = 0;
+      }
+      stats.set(userId, s);
+    }
+  }
+  const rows = [...stats]
+    .filter(([, s]) => s.wins > 0) // 1位になったことがある人だけ載せる
+    .map(([userId, s]) => ({ userId, name: users.get(userId).name, gender: users.get(userId).gender, ...s }))
+    .sort((a, b) => b.wins - a.wins || a.plays - b.plays);
+  let rank = 0;
+  return rows.map((row, i) => {
+    if (i === 0 || rows[i - 1].wins !== row.wins || rows[i - 1].plays !== row.plays) rank = i + 1;
+    return { rank, ...row };
+  });
+}

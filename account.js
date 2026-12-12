@@ -294,20 +294,86 @@
     return details;
   }
 
+  // 対戦の勝ち数ランキングの1行（勝ち数・試合数・最高連勝・いまの連勝）
+  function battleItem(row) {
+    const item = document.createElement('li');
+    if (row.isMe) item.className = 'is-me';
+    const rank = document.createElement('span');
+    rank.className = 'rank';
+    rank.textContent = `${row.rank}位`;
+    const name = document.createElement('div');
+    name.className = 'rank-name';
+    name.textContent = row.isMe ? `${row.name}（あなた）` : row.name;
+    const label = RANKING_GENDER[row.gender];
+    if (label) {
+      const gender = document.createElement('span');
+      gender.className = `rank-gender gender-${row.gender}`;
+      gender.textContent = label;
+      name.append(' ', gender);
+    }
+    const detail = document.createElement('div');
+    detail.className = 'note';
+    detail.textContent = `${row.plays}戦・最高${row.bestStreak}連勝`;
+    name.append(detail);
+    const wins = document.createElement('div');
+    wins.className = 'rank-wins';
+    const count = document.createElement('strong');
+    count.textContent = `${row.wins}勝`;
+    wins.append(count);
+    if (row.streak >= 2) {
+      const streak = document.createElement('span');
+      streak.className = 'rank-streak';
+      streak.textContent = `🔥${row.streak}連勝中`;
+      wins.append(streak);
+    }
+    item.append(rank, name, wins);
+    return item;
+  }
+
+  // 「診断」と「対戦」の切りかえ
+  const RANKING_MODES = {
+    score: {
+      path: '/ranking',
+      lead: '診断の最高点で並んでいます。上位3人は、最高点を出したときの会話が見られます。',
+      item: rankingItem,
+      me: (me, players) => `あなたは ${players}人中 ${me.rank}位（${me.best}点）です。`,
+      empty: 'まだ記録がありません。「診断」をすると、ここに載ります。',
+    },
+    battle: {
+      path: '/ranking/battle',
+      lead: '対戦で1位になった回数（勝ち数）で並んでいます。2人以上が返信した試合だけ数えます。',
+      item: battleItem,
+      me: (me, players) => `あなたは ${players}人中 ${me.rank}位（${me.wins}勝・${me.plays}戦）です。`,
+      empty: 'まだ記録がありません。「対戦」で1位になると、ここに載ります。',
+    },
+  };
+  let rankingMode = 'score';
+  const rankingLead = $('#ranking-lead');
+  const modeButtons = { score: $('#ranking-mode-score'), battle: $('#ranking-mode-battle') };
+  for (const [mode, button] of Object.entries(modeButtons)) {
+    button.addEventListener('click', () => {
+      if (rankingMode === mode) return;
+      rankingMode = mode;
+      for (const [m, b] of Object.entries(modeButtons)) b.setAttribute('aria-pressed', String(m === mode));
+      rankingList.replaceChildren();
+      loadRanking();
+    });
+  }
+
   async function loadRanking() {
+    const mode = RANKING_MODES[rankingMode];
+    rankingLead.textContent = mode.lead;
     setStatus(rankingStatus, '読み込んでいます…');
     rankingRefresh.disabled = true;
     try {
-      const data = await api('/ranking');
-      rankingList.replaceChildren(...data.ranking.map(rankingItem));
+      const data = await api(mode.path);
+      if (RANKING_MODES[rankingMode] !== mode) return; // 読み込み中に切りかえられた
+      rankingList.replaceChildren(...data.ranking.map(mode.item));
       // 自分が上位に入っていないときは、自分の順位を別に出す
       const meShown = data.ranking.some((row) => row.isMe);
       rankingMe.hidden = !data.me || meShown;
-      if (data.me && !meShown) {
-        rankingMe.textContent = `あなたは ${data.players}人中 ${data.me.rank}位（${data.me.best}点）です。`;
-      }
-      setStatus(rankingStatus, data.ranking.length === 0 ?
-        'まだ記録がありません。「診断」をすると、ここに載ります。' : '');
+      if (data.me && !meShown) rankingMe.textContent = mode.me(data.me, data.players);
+      setStatus(rankingStatus, data.ranking.length === 0 ? mode.empty : '');
     } catch (error) {
       setStatus(rankingStatus, error.message, true);
     } finally {

@@ -7,7 +7,8 @@
 //   POST /api/battle/rooms/:code/reply   { text } 返信を送る
 //
 // どれもユーザー登録が必要です（ヘッダー Authorization: Bearer <token>）。
-// 部屋はサーバーのメモリにだけあり、サーバーを止めると消えます（対戦結果は保存しません）。
+// 部屋はサーバーのメモリにだけあり、サーバーを止めると消えます。
+// 2人以上が返信した試合の順位だけは data/battles.json に保存し、「順位」の対戦の勝ち数・連勝に使います。
 
 import { randomInt } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -16,6 +17,7 @@ import { Router } from "express";
 import { buildPrompt } from "./prompt.js";
 import { describeError, requestInteraction, runWithModels } from "./gemini.js";
 import { userFromRequest } from "./users.js";
+import { recordBattle } from "./store.js";
 
 const TOPICS_FILE = fileURLToPath(new URL("../prompts/battle-topics.txt", import.meta.url));
 const REPLY_SECONDS = 60; // 返信の制限時間
@@ -131,6 +133,11 @@ async function finish(room) {
     p.rank = rank;
   });
   room.status = "done";
+  // 2人以上が返信した試合だけ、勝ち数・連勝のために保存する（不戦勝は数えない）
+  if (answered.length >= 2) {
+    recordBattle(room.players.map((p) => ({ userId: p.userId, rank: p.rank ?? null })))
+      .catch((err) => console.warn(`[battle] 結果の保存に失敗：${err?.message ?? err}`));
+  }
 }
 
 // 全員が返信したか、締め切りを過ぎたら採点を始める（1部屋につき1回だけ）
