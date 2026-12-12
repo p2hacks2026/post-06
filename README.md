@@ -1,4 +1,3 @@
-<img width="870" height="1882" alt="S__169451543_0" src="https://github.com/user-attachments/assets/0eba4095-faf2-4501-8bf0-9118122df025" />
 # P2HACKS2026アピールシート
 
 ## プロダクト名
