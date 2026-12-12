@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { buildPrompt } from "./prompt.js";
 import { describeError, requestInteraction, runWithModels } from "./gemini.js";
+import { findSavedScore, publicScore, saveScore } from "./store.js";
+import { userFromRequest } from "./users.js";
 
 const USER_LIMIT = 200;
 const AI_LIMIT = 300;
@@ -89,7 +91,7 @@ function validateScore(result) {
   };
 }
 
-function chatHandler({ lengths, file, format, schema, generationConfig, timeoutMs, hedgeDelayMs, validate, failure }) {
+function chatHandler({ lengths, file, format, schema, generationConfig, timeoutMs, hedgeDelayMs, validate, failure, cached, onResult }) {
   return async (req, res) => {
     const history = readHistory(req.body?.history, lengths);
     if (!history) {
@@ -97,6 +99,12 @@ function chatHandler({ lengths, file, format, schema, generationConfig, timeoutM
       return;
     }
     try {
+      // 前に同じ会話の結果があれば、AI を呼ばずにそれを返す
+      const saved = cached ? await cached(req, history) : null;
+      if (saved) {
+        res.json(saved);
+        return;
+      }
       const { systemInstruction, input } = await buildPrompt(format(history), file);
       const result = await runWithModels(
         async (model, signal) => validate(
@@ -110,7 +118,7 @@ function chatHandler({ lengths, file, format, schema, generationConfig, timeoutM
         ),
         { hedgeDelayMs },
       );
-      res.json(result);
+      res.json(onResult ? await onResult(req, history, result) : result);
     } catch (error) {
       console.warn(`[chat] ${file} に失敗：${describeError(error)}`);
       res.status(502).json({ error: failure });
@@ -143,4 +151,16 @@ chatRouter.post("/score", chatHandler({
   hedgeDelayMs: 10_000,
   validate: validateScore,
   failure: "採点できませんでした。同じ会話で採点を再試行できます。",
+  // 登録済みのユーザーなら、採点結果を保存する（saved: true で画面に知らせる）
+  cached: async (req, history) => {
+    const user = await userFromRequest(req);
+    const score = user && (await findSavedScore(user.id, history));
+    return score ? { ...publicScore(score), saved: true } : null;
+  },
+  onResult: async (req, history, result) => {
+    const user = await userFromRequest(req);
+    if (!user) return { ...result, saved: false };
+    const { score } = await saveScore(user.id, history, result);
+    return { ...publicScore(score), saved: true };
+  },
 }));

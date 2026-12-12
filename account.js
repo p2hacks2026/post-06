@@ -1,0 +1,264 @@
+(() => {
+  'use strict';
+
+  // ユーザー登録・マイページ・ランキングの画面です。
+  // 登録すると、サーバーから合い言葉（token）がもらえるので、このブラウザに保存します。
+  // （ブラウザのデータを消すと、同じユーザーとして入れなくなります）
+
+  const API_BASE = 'http://localhost:3000/api';
+  const TOKEN_KEY = 'onetsu.token';
+  const GENDER_LABELS = { male: '男性', female: '女性', other: 'その他', none: '回答しない' };
+  const SCORE_FIELDS = [
+    ['consideration', '気遣い', 30],
+    ['naturalness', '自然さ', 30],
+    ['melo', 'メロさ', 40],
+  ];
+
+  const $ = (selector) => document.querySelector(selector);
+  const lead = $('#account-lead');
+  const profile = $('#profile');
+  const profileName = $('#profile-name');
+  const profileGender = $('#profile-gender');
+  const profileEdit = $('#profile-edit');
+  const form = $('#account-form');
+  const formHeading = $('#account-form-heading');
+  const nameInput = $('#account-name');
+  const submit = $('#account-submit');
+  const cancel = $('#account-cancel');
+  const accountStatus = $('#account-status');
+  const historySection = $('#score-history');
+  const summary = $('#score-summary');
+  const scoreList = $('#score-list');
+  const scoreStatus = $('#score-status');
+  const rankingList = $('#ranking-list');
+  const rankingMe = $('#ranking-me');
+  const rankingStatus = $('#ranking-status');
+  const rankingRefresh = $('#ranking-refresh');
+
+  let user = null; // 登録済みならユーザー情報
+  let busy = false;
+
+  const getToken = () => localStorage.getItem(TOKEN_KEY);
+
+  // サーバーに頼む。失敗したら、画面に出せる日本語のエラーを投げる
+  async function api(path, { method = 'GET', body } = {}) {
+    const headers = {};
+    if (body) headers['Content-Type'] = 'application/json';
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    let response;
+    try {
+      response = await fetch(API_BASE + path, { method, headers, body: body && JSON.stringify(body) });
+    } catch {
+      throw new Error('サーバーに接続できませんでした。バックエンドが起動しているか確認してください。');
+    }
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      const error = new Error(data?.error || `通信に失敗しました（HTTP ${response.status}）。`);
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
+  function setStatus(element, text, error = false) {
+    element.textContent = text;
+    element.toggleAttribute('data-error', error);
+  }
+
+  const formatDate = (iso) => new Date(iso).toLocaleString('ja-JP', {
+    month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+
+  // ---- プロフィール・登録フォーム ----
+
+  function showForm(editing) {
+    form.hidden = false;
+    profile.hidden = editing ? true : profile.hidden;
+    formHeading.textContent = editing ? 'プロフィールの変更' : 'ユーザー登録';
+    submit.textContent = editing ? '保存する' : '登録する';
+    cancel.hidden = !editing;
+    nameInput.value = editing ? user.name : '';
+    for (const radio of form.elements.gender) radio.checked = editing && radio.value === user.gender;
+    setStatus(accountStatus, '');
+  }
+
+  function render() {
+    lead.hidden = Boolean(user);
+    historySection.hidden = !user;
+    if (!user) {
+      profile.hidden = true;
+      showForm(false);
+      return;
+    }
+    form.hidden = true;
+    profile.hidden = false;
+    profileName.textContent = user.name;
+    profileGender.textContent = GENDER_LABELS[user.gender] ?? '';
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    const name = nameInput.value.trim();
+    const gender = form.elements.gender.value;
+    if (!name) return setStatus(accountStatus, '名前を入力してください。', true);
+    if (!gender) return setStatus(accountStatus, '性別を選んでください。', true);
+
+    busy = true;
+    submit.disabled = true;
+    setStatus(accountStatus, user ? '保存しています…' : '登録しています…');
+    try {
+      if (user) {
+        user = (await api('/me', { method: 'PATCH', body: { name, gender } })).user;
+      } else {
+        const data = await api('/users', { method: 'POST', body: { name, gender } });
+        localStorage.setItem(TOKEN_KEY, data.token);
+        user = data.user;
+        loadScores();
+      }
+      render();
+    } catch (error) {
+      setStatus(accountStatus, error.message, true);
+    } finally {
+      busy = false;
+      submit.disabled = false;
+    }
+  });
+
+  profileEdit.addEventListener('click', () => {
+    showForm(true);
+    nameInput.focus();
+  });
+  cancel.addEventListener('click', render);
+
+  // ---- 採点の記録 ----
+
+  function scoreItem(score) {
+    const item = document.createElement('li');
+    const details = document.createElement('details');
+    const head = document.createElement('summary');
+    const date = document.createElement('span');
+    date.textContent = formatDate(score.createdAt);
+    const points = document.createElement('strong');
+    points.textContent = `${score.total}点`;
+    head.append(date, points);
+
+    const breakdown = document.createElement('p');
+    breakdown.className = 'note';
+    breakdown.textContent = SCORE_FIELDS
+      .map(([field, label, max]) => `${label} ${score.breakdown[field]}/${max}`).join('・');
+
+    // 会話の流れ（良かった返信に★をつける）
+    const talk = document.createElement('ol');
+    talk.className = 'chat-history';
+    let replyNumber = 0;
+    for (const entry of score.history) {
+      const line = document.createElement('li');
+      const fromUser = entry.role === 'user';
+      if (fromUser) replyNumber++;
+      line.className = fromUser ? 'chat-user' : 'chat-ai';
+      const who = document.createElement('strong');
+      who.textContent = fromUser ?
+        `あなた${replyNumber === score.bestReplyNumber ? ' ★良かった返信' : ''}` : 'AI';
+      const text = document.createElement('p');
+      text.textContent = entry.text;
+      line.append(who, text);
+      talk.append(line);
+    }
+
+    const reason = document.createElement('p');
+    reason.textContent = `良かった理由：${score.reason}`;
+    const improvement = document.createElement('p');
+    improvement.textContent = `改善例（${score.improvementReplyNumber}回目の返信）：${score.improvement}`;
+
+    details.append(head, breakdown, talk, reason, improvement);
+    item.append(details);
+    return item;
+  }
+
+  async function loadScores() {
+    if (!user) return;
+    setStatus(scoreStatus, '読み込んでいます…');
+    try {
+      const { scores } = await api('/me/scores');
+      scoreList.replaceChildren(...scores.map(scoreItem));
+      if (scores.length === 0) {
+        summary.textContent = '';
+        setStatus(scoreStatus, 'まだ記録がありません。「メロ会話」で3回返信すると、ここに保存されます。');
+        return;
+      }
+      const totals = scores.map((s) => s.total);
+      const average = Math.round(totals.reduce((a, b) => a + b, 0) / totals.length);
+      summary.textContent = `${scores.length}回　最高 ${Math.max(...totals)}点　平均 ${average}点`;
+      setStatus(scoreStatus, '');
+    } catch (error) {
+      setStatus(scoreStatus, error.message, true);
+    }
+  }
+
+  // ---- ランキング ----
+
+  function rankingItem(row) {
+    const item = document.createElement('li');
+    if (row.isMe) item.className = 'is-me';
+    const rank = document.createElement('span');
+    rank.className = 'rank';
+    rank.textContent = `${row.rank}位`;
+    const name = document.createElement('span');
+    name.className = 'rank-name';
+    name.textContent = row.isMe ? `${row.name}（あなた）` : row.name;
+    const best = document.createElement('strong');
+    best.textContent = `${row.best}点`;
+    item.append(rank, name, best);
+    return item;
+  }
+
+  async function loadRanking() {
+    setStatus(rankingStatus, '読み込んでいます…');
+    rankingRefresh.disabled = true;
+    try {
+      const data = await api('/ranking');
+      rankingList.replaceChildren(...data.ranking.map(rankingItem));
+      // 自分が上位に入っていないときは、自分の順位を別に出す
+      const meShown = data.ranking.some((row) => row.isMe);
+      rankingMe.hidden = !data.me || meShown;
+      if (data.me && !meShown) {
+        rankingMe.textContent = `あなたは ${data.players}人中 ${data.me.rank}位（${data.me.best}点）です。`;
+      }
+      setStatus(rankingStatus, data.ranking.length === 0 ?
+        'まだ記録がありません。ユーザー登録して「メロ会話」をすると、ここに載ります。' : '');
+    } catch (error) {
+      setStatus(rankingStatus, error.message, true);
+    } finally {
+      rankingRefresh.disabled = false;
+    }
+  }
+
+  rankingRefresh.addEventListener('click', loadRanking);
+
+  // タブが開かれたら最新の情報を読み込む
+  document.addEventListener('tabchange', (event) => {
+    if (event.detail.tab === 'ranking-tab') loadRanking();
+    if (event.detail.tab === 'account-tab') loadScores();
+  });
+
+  // ---- 最初に、登録済みかどうかを確認する ----
+
+  async function start() {
+    let problem = '';
+    if (getToken()) {
+      try {
+        user = (await api('/me')).user;
+      } catch (error) {
+        // 合い言葉が使えない（サーバーのデータが消えた等）ときは、登録し直してもらう
+        if (error.status === 401) localStorage.removeItem(TOKEN_KEY);
+        else problem = error.message;
+      }
+    }
+    render();
+    if (problem) setStatus(accountStatus, `${problem}（登録済みの場合は、サーバー起動後にページを再読み込みしてください）`, true);
+  }
+
+  start();
+})();

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { convertToMelo, describeError, MODELS, THINKING_LEVEL } from "./gemini.js";
 import { PROMPT_NAME } from "./prompt.js";
 import { chatRouter } from "./chat.js";
+import { usersRouter } from "./users.js";
 
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_TEXT_LENGTH = 500; // 長すぎる入力は断る（API 料金・時間の節約）
@@ -22,10 +23,11 @@ const app = express();
 app.use(cors({ origin: allowedOrigins.length > 0 ? allowedOrigins : true }));
 app.use(express.json({ limit: "10kb" }));
 app.use("/api/chat", chatRouter);
+app.use("/api", usersRouter);
 
 // 画面に必要なファイルだけを配信する。
 const frontendRoot = fileURLToPath(new URL("../../", import.meta.url));
-for (const file of ["index.html", "style.css", "script.js", "chat.js"]) {
+for (const file of ["index.html", "style.css", "script.js", "chat.js", "account.js"]) {
   app.get(file === "index.html" ? ["/", "/index.html"] : `/${file}`, (req, res) => {
     res.sendFile(file, { root: frontendRoot });
   });

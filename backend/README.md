@@ -16,6 +16,21 @@
 - `POST /api/chat/score` にAIとユーザーの発言が交互に3件ずつ並ぶ履歴（計6件）を送ると、合計点・内訳・良かった返信の番号と理由・改善対象の返信番号と改善例が返ります。採点失敗時は同じ履歴で再試行できます。
 - ユーザーの返信は1件200文字までです。アプリは履歴をページのメモリに保持し、必要な履歴を Gemini に送ります。
 - 相手役の指示は [prompts/chat.md](prompts/chat.md)、採点基準は [prompts/score.md](prompts/score.md) にあります。変更は次のリクエストから反映されます。
+- ユーザー登録済みなら、ヘッダー `Authorization: Bearer <token>` を付けて採点すると、結果が保存されます（返事に `"saved": true`）。同じ会話をもう一度採点させると、AI を呼ばずに前回の結果を返します。
+
+### ユーザー登録・記録・ランキング
+
+| API | 説明 |
+| --- | --- |
+| `POST /api/users` | `{ "name": "たろう", "gender": "male" }` で登録。`{ user, token }` が返る。性別は `male` / `female` / `other` / `none`（回答しない） |
+| `GET /api/me` | 自分の情報（`Authorization: Bearer <token>` が必要） |
+| `PATCH /api/me` | `{ "name"?, "gender"? }` で変更 |
+| `GET /api/me/scores` | 自分の採点結果（新しい順、最大50件） |
+| `GET /api/ranking` | 1人1つ、最高点の順に上位20人。同点は先にその点を出した人が上。性別は返さない |
+
+- 名前は1〜20文字で、ほかの人と同じ名前は使えません（全角・半角、大文字・小文字の違いは同じとみなします）
+- パスワードはありません。登録時の `token` を画面がブラウザに保存して、本人を見分けます。ブラウザのデータを消すと、同じユーザーには戻れません
+- 保存先は `backend/data/users.json` と `backend/data/scores.json` です（Git には入りません）。消すと全員の登録と記録が消えます
 
 ### `POST /api/convert`
 
@@ -220,6 +235,9 @@ backend/
 ├── src/index.js          … サーバー本体・API の入口・CORS
 ├── src/gemini.js         … Gemini API を呼ぶ処理
 ├── src/prompt.js         … プロンプトのファイルを読み込む処理
+├── src/chat.js           … メロ会話・採点の API
+├── src/users.js          … ユーザー登録・マイページ・ランキングの API
+├── src/store.js          … ユーザーと採点結果を data/ に保存する処理
 ├── scripts/listModels.js … 使えるモデル一覧を表示（npm run models）
 ├── scripts/compare.js    … 設定ごとの出来と時間を比べる（npm run compare）
 ├── scripts/evaluate.js   … テスト用の文をまとめて変換して表にする（npm run eval）
