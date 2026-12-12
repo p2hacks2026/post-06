@@ -28,7 +28,10 @@ app.use("/api", usersRouter);
 
 // 画面に必要なファイルだけを配信する。
 const frontendRoot = fileURLToPath(new URL("../../", import.meta.url));
-for (const file of ["index.html", "style.css", "script.js", "chat.js", "account.js"]) {
+for (const file of [
+  "index.html", "style.css", "script.js", "chat.js", "account.js", "manifest.webmanifest",
+  "icons/onetsu-180.png", "icons/onetsu-192.png", "icons/onetsu-512.png",
+]) {
   app.get(file === "index.html" ? ["/", "/index.html"] : `/${file}`, (req, res) => {
     // 画面を直したとき、ブラウザが古いファイルを使い続けないように「毎回確認して」と伝える
     res.sendFile(file, { root: frontendRoot, headers: { "Cache-Control": "no-cache" } });

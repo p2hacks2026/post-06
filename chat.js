@@ -17,6 +17,9 @@
   const reset = document.querySelector('#chat-reset');
   const result = document.querySelector('#chat-result');
   const total = document.querySelector('#chat-total');
+  const diagnosis = document.querySelector('#chat-diagnosis');
+  const diagnosisName = document.querySelector('#chat-diagnosis-name');
+  const diagnosisComment = document.querySelector('#chat-diagnosis-comment');
   const mode = document.querySelector('#chat-mode');
   const zeroScore = document.querySelector('#chat-zero-score');
   const zeroScoreList = zeroScore.querySelector('ul');
@@ -126,6 +129,11 @@
       throw new Error('採点結果を読み取れませんでした。');
     }
     total.textContent = `${data.total} / 100点`;
+    const replyType = data.diagnosis;
+    const hasDiagnosis = typeof replyType?.name === 'string' && typeof replyType?.comment === 'string';
+    diagnosis.hidden = !hasDiagnosis;
+    diagnosisName.textContent = hasDiagnosis ? replyType.name : '';
+    diagnosisComment.textContent = hasDiagnosis ? replyType.comment : '';
     mode.textContent = data.mode;
     const matches = data.zeroScoreReplies ?? [];
     zeroScoreList.replaceChildren(...matches.map(({ replyNumber, text }) => {
@@ -260,6 +268,9 @@
     historyList.replaceChildren();
     message.value = '';
     result.hidden = true;
+    diagnosis.hidden = true;
+    diagnosisName.textContent = '';
+    diagnosisComment.textContent = '';
     zeroScore.hidden = true;
     zeroScoreList.replaceChildren();
     missedPoints.hidden = true;
