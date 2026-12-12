@@ -280,6 +280,11 @@ h2 { margin: 0; font-size: 1rem; }
 .chat-total { color: var(--accent); font-size: 1.5rem; font-weight: 700; }
 .chat-reset { padding-inline: var(--space-md); color: var(--accent); }
 
+/* はじめての登録画面：下のタブと、登録以外の部分を隠す */
+.onboarding .bottom-nav,
+.onboarding #score-history { display: none !important; }
+.onboarding { grid-template-rows: minmax(0, 1fr); }
+
 /* ランキング・マイページ */
 .page-header { margin-bottom: var(--space-md); }
 .page-header h1 { margin: 0; color: var(--accent); font-size: 1.4rem; }

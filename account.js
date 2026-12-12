@@ -120,6 +120,8 @@
         localStorage.setItem(TOKEN_KEY, data.token);
         user = data.user;
         loadScores();
+        render();
+        finishOnboarding();
       }
       render();
     } catch (error) {
@@ -256,6 +258,30 @@
 
   // ---- 最初に、登録済みかどうかを確認する ----
 
+  // ---- はじめての人は、まず登録画面だけを出す ----
+  // ページを開いた直後は、HTML の時点で「登録画面だけ」の状態になっています（.app.onboarding）。
+  // 登録済みだと分かったら、メイン画面（文章変換）に進みます。
+
+  const app = document.querySelector('.app');
+  const pageTitle = document.querySelector('#account-panel .page-header h1');
+  const ONBOARDING_LEAD = lead.textContent;
+  const MYPAGE_LEAD = '登録すると、メロ会話の採点結果が保存され、ランキングに参加できます。';
+
+  function startOnboarding() {
+    app.classList.add('onboarding'); // 下のタブを隠して、登録するまでほかの画面に行けないようにする
+    $('#account-tab').click();
+    pageTitle.textContent = 'ようこそ';
+    lead.textContent = ONBOARDING_LEAD;
+  }
+
+  function finishOnboarding() {
+    if (!app.classList.contains('onboarding')) return;
+    app.classList.remove('onboarding');
+    pageTitle.textContent = 'マイページ';
+    lead.textContent = MYPAGE_LEAD;
+    $('#convert-tab').click(); // メイン画面へ
+  }
+
   async function start() {
     let problem = '';
     if (getToken()) {
@@ -268,7 +294,13 @@
       }
     }
     render();
-    if (problem) setStatus(accountStatus, `${problem}（登録済みの場合は、サーバー起動後にページを再読み込みしてください）`, true);
+    if (user) {
+      finishOnboarding();
+    } else {
+      startOnboarding();
+      nameInput.focus();
+    }
+    if (problem) setStatus(accountStatus, `${problem}（サーバーが起動しているか確認して、ページを再読み込みしてください）`, true);
   }
 
   start();
