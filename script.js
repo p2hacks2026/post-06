@@ -1,6 +1,8 @@
 'use strict';
 
-const convertUrl = 'http://localhost:3000/api/convert';
+// サーバーから開いた画面なら、その同じサーバーに頼む（ほかの人のパソコンやスマホからでも動く）。
+// HTML ファイルを直接開いたとき（file://）だけ、このパソコンのサーバーに頼む。
+const convertUrl = `${(location.protocol === 'file:' ? 'http://localhost:3000' : '')}/api/convert`;
 
 const form = document.querySelector('#converter');
 const message = document.querySelector('#message');

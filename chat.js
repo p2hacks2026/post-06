@@ -22,6 +22,11 @@
   const reason = document.querySelector('#chat-reason');
   const improvementHeading = document.querySelector('#chat-improvement-heading');
   const improvement = document.querySelector('#chat-improvement');
+  const savedNote = document.querySelector('#chat-saved');
+
+  // サーバーから開いた画面なら、その同じサーバーに頼む（ほかの人のパソコンやスマホからでも動く）。
+  // HTML ファイルを直接開いたとき（file://）だけ、このパソコンのサーバーに頼む。
+  const apiOrigin = (location.protocol === 'file:' ? 'http://localhost:3000' : '');
 
   let history = [];
   let activeRequest = null;
@@ -43,28 +48,35 @@
     chatScroll.scrollTop = chatPosition === 'latest' ? chatScroll.scrollHeight : chatPosition;
   }
 
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const panelOf = (tab) => document.getElementById(tab.getAttribute('aria-controls'));
+
   function selectTab(tab) {
-    const chatting = tab === chatTab;
-    if (chatting === !chatPanel.hidden) return;
-    if (chatting) convertPosition = convertPanel.scrollTop;
-    else rememberChatPosition();
-    convertTab.setAttribute('aria-selected', String(!chatting));
-    chatTab.setAttribute('aria-selected', String(chatting));
-    convertTab.tabIndex = chatting ? -1 : 0;
-    chatTab.tabIndex = chatting ? 0 : -1;
-    convertPanel.hidden = chatting;
-    chatPanel.hidden = !chatting;
-    if (chatting) restoreChatPosition();
-    else convertPanel.scrollTop = convertPosition;
+    const current = tabs.find((t) => t.getAttribute('aria-selected') === 'true');
+    if (tab === current) return;
+    // 離れるタブのスクロール位置を覚えておく
+    if (current === convertTab) convertPosition = convertPanel.scrollTop;
+    else if (current === chatTab) rememberChatPosition();
+    for (const t of tabs) {
+      const selected = t === tab;
+      t.setAttribute('aria-selected', String(selected));
+      t.tabIndex = selected ? 0 : -1;
+      panelOf(t).hidden = !selected;
+    }
+    if (tab === chatTab) restoreChatPosition();
+    else if (tab === convertTab) convertPanel.scrollTop = convertPosition;
+    // ランキングやマイページが、開かれたときに最新の情報を読み込めるように知らせる
+    document.dispatchEvent(new CustomEvent('tabchange', { detail: { tab: tab.id } }));
   }
 
-  for (const tab of [convertTab, chatTab]) {
+  for (const tab of tabs) {
     tab.addEventListener('click', () => selectTab(tab));
     tab.addEventListener('keydown', (event) => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault();
-      const next = event.key === 'Home' ? convertTab : event.key === 'End' ? chatTab :
-        tab === convertTab ? chatTab : convertTab;
+      const index = tabs.indexOf(tab);
+      const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[tabs.length - 1] :
+        tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
       selectTab(next);
       next.focus();
     });
@@ -123,7 +135,19 @@
     reason.textContent = data.reason;
     improvementHeading.textContent = `改善例（${data.improvementReplyNumber}回目の返信）`;
     improvement.textContent = data.improvement;
+    savedNote.textContent = data.saved ?
+      '採点結果をマイページに保存しました。' :
+      'マイページでユーザー登録すると、採点結果が保存されてランキングに参加できます。';
     result.hidden = false;
+    if (data.saved) document.dispatchEvent(new CustomEvent('scoresaved'));
+  }
+
+  // ユーザー登録済みなら、合い言葉（token）を付けて送る（採点結果が保存される）
+  function authHeaders() {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('onetsu.token');
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return headers;
   }
 
   async function request(action, entry) {
@@ -135,9 +159,9 @@
     const payload = entry ? [...history, entry] : history;
     let contentAdded = false;
     try {
-      const response = await fetch(`http://localhost:3000/api/chat/${action}`, {
+      const response = await fetch(`${apiOrigin}/api/chat/${action}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({ history: payload }),
         signal: controller.signal,
       });
@@ -205,7 +229,7 @@
     message.value = '';
     result.hidden = true;
     breakdown.replaceChildren();
-    for (const field of [total, best, reason, improvement]) field.textContent = '';
+    for (const field of [total, best, reason, improvement, savedNote]) field.textContent = '';
     improvementHeading.textContent = '改善例';
     showStatus('');
     updateControls();
