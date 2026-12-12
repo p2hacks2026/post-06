@@ -243,19 +243,19 @@ h2 { margin: 0; font-size: 1rem; }
 .chat-composer .status { margin: 0 0 var(--space-xs); overflow-wrap: anywhere; }
 .chat-composer .status:empty { display: none; }
 .chat-composer .convert { min-width: 0; margin-top: 0; padding: var(--space-xs) var(--space-sm); }
-#chat-form {
+#chat-form, #battle-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--space-xs);
 }
-#chat-form .input-card {
+#chat-form .input-card, #battle-form .input-card {
   min-width: 0;
   padding: var(--space-xs) var(--space-sm);
   border: 1px solid var(--pink-soft);
   border-radius: var(--radius-button);
 }
-#chat-message { min-height: 0; resize: none; overflow-wrap: anywhere; }
+#chat-message, #battle-reply { min-height: 0; resize: none; overflow-wrap: anywhere; }
 .chat-history { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
 .chat-history li {
   width: fit-content;
@@ -447,7 +447,13 @@ input[type="text"]:focus { outline: none; }
 .battle-topic p { margin: 0; font-size: 1.05rem; }
 .battle-timer { margin: var(--space-sm) 0; color: var(--accent); font: 600 1.5rem/1 var(--font-latin); text-align: right; }
 .battle-timer[data-hurry] { color: var(--error); }
-.battle-form .convert { margin-top: var(--space-sm); }
+.battle-panel {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+#battle-send { letter-spacing: 0; }
 .battle-verdict { margin: var(--space-md) 0 var(--space-xs); color: var(--accent); font: 800 2rem/1.2 var(--font-title); text-align: center; }
 .battle-players { display: grid; gap: var(--space-sm); margin-top: var(--space-sm); }
 .battle-player {
@@ -597,3 +603,16 @@ input[type="text"]:focus { outline: none; }
   .chat-header { padding-block: 2px; }
   .bottom-nav { padding-top: 2px; padding-bottom: env(safe-area-inset-bottom); }
 }
+
+[data-keyboard-open] body {
+  position: relative;
+  top: var(--visible-top, 0px);
+  padding: max(0px, calc(env(safe-area-inset-top) - var(--visible-top, 0px))) 0 0;
+}
+[data-keyboard-open] .app { grid-template-rows: minmax(0, 1fr); }
+[data-keyboard-open] .bottom-nav { display: none; }
+[data-keyboard-open] .chat-header { padding-block: 2px; }
+[data-keyboard-open] .convert-panel { padding-block: var(--space-sm); }
+[data-keyboard-open] .convert-panel .intro { display: none; }
+[data-keyboard-open] #message { min-height: 3em; }
+[data-keyboard-open] #convert { margin-top: var(--space-sm); }

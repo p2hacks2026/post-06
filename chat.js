@@ -20,7 +20,6 @@
   const diagnosis = document.querySelector('#chat-diagnosis');
   const diagnosisName = document.querySelector('#chat-diagnosis-name');
   const diagnosisComment = document.querySelector('#chat-diagnosis-comment');
-  const mode = document.querySelector('#chat-mode');
   const zeroScore = document.querySelector('#chat-zero-score');
   const zeroScoreList = zeroScore.querySelector('ul');
   const best = document.querySelector('#chat-best');
@@ -134,7 +133,6 @@
     diagnosis.hidden = !hasDiagnosis;
     diagnosisName.textContent = hasDiagnosis ? replyType.name : '';
     diagnosisComment.textContent = hasDiagnosis ? replyType.comment : '';
-    mode.textContent = data.mode;
     const matches = data.zeroScoreReplies ?? [];
     zeroScoreList.replaceChildren(...matches.map(({ replyNumber, text }) => {
       const item = document.createElement('li');
@@ -275,27 +273,13 @@
     zeroScoreList.replaceChildren();
     missedPoints.hidden = true;
     missedPointsList.replaceChildren();
-    for (const field of [total, mode, best, reason, improvement, savedNote]) field.textContent = '';
+    for (const field of [total, best, reason, improvement, savedNote]) field.textContent = '';
     improvementHeading.textContent = '改善例';
     showStatus('');
     updateControls();
     restoreChatPosition();
     start.focus();
   });
-
-  // iOS など、キーボードでレイアウト領域が縮まらない環境にも合わせる。
-  const viewport = window.visualViewport;
-  if (viewport) {
-    const syncViewportHeight = () => {
-      if (viewport.scale === 1) {
-        document.documentElement.style.setProperty('--visible-height', `${viewport.height}px`);
-      } else {
-        document.documentElement.style.removeProperty('--visible-height');
-      }
-    };
-    viewport.addEventListener('resize', syncViewportHeight);
-    syncViewportHeight();
-  }
 
   updateControls();
 })();

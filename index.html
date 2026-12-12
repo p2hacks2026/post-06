@@ -58,14 +58,11 @@
             <h3 id="chat-diagnosis-heading">返信タイプ診断</h3>
             <p id="chat-diagnosis-name" class="chat-diagnosis-name"></p>
             <p id="chat-diagnosis-comment"></p>
-            <p class="note">診断は画面に表示された総合点に基づく、このアプリ独自の評価です。</p>
           </section>
-          <p id="chat-mode"></p>
           <div id="chat-zero-score" hidden>
             <p>0点の理由（強制0点ルールに該当した返信）</p>
             <ul class="zero-score-replies"></ul>
           </div>
-          <p>この点数はこのアプリ独自の評価です。</p>
           <p id="chat-saved" class="note"></p>
           <p class="note">相手への気遣い、会話の流れに合う自然さ、心を動かすメロさを評価しています。</p>
           <h3>良かった返信</h3>
@@ -104,51 +101,53 @@
       <button class="sub-button" id="ranking-refresh" type="button">更新する</button>
     </section>
 
-    <section id="battle-panel" class="page-panel" role="tabpanel" aria-labelledby="battle-tab" tabindex="0" hidden>
-      <header class="page-header">
-        <h1>対戦</h1>
-        <p>同じお題に、2〜5人でメロい返信を送って点数で勝負します。制限時間は60秒です。</p>
-      </header>
+    <section id="battle-panel" class="battle-panel" role="tabpanel" aria-labelledby="battle-tab" hidden>
+      <div class="page-panel" role="region" aria-label="対戦の進行と結果" tabindex="0">
+        <header class="page-header">
+          <h1>対戦</h1>
+          <p>同じお題に、2〜5人でメロい返信を送って点数で勝負します。制限時間は60秒です。</p>
+        </header>
 
-      <section id="battle-lobby" class="card" aria-label="部屋を作る・入る">
-        <button class="convert" id="battle-create" type="button">部屋を作る</button>
-        <p class="note battle-or">または、相手の部屋番号を入れて参加</p>
-        <form id="battle-join" class="battle-join">
-          <div class="input-card">
-            <label class="sr-only" for="battle-code">部屋番号</label>
-            <input id="battle-code" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4けたの番号" autocomplete="off" required>
-          </div>
-          <button class="sub-button" type="submit">参加する</button>
-        </form>
-      </section>
-
-      <section id="battle-room" aria-live="polite" hidden>
-        <p class="battle-code-line">部屋番号 <strong id="battle-room-code"></strong></p>
-        <p id="battle-message" class="battle-message"></p>
-        <ul id="battle-members" class="battle-members" aria-label="参加者"></ul>
-        <button class="convert" id="battle-start" type="button" hidden>スタート</button>
-        <div id="battle-topic-wrap" class="chat-history" hidden>
-          <div class="chat-ai battle-topic"><strong>お題</strong><p id="battle-topic"></p></div>
-        </div>
-        <p id="battle-timer" class="battle-timer" hidden></p>
-        <form id="battle-form" class="battle-form" hidden>
-          <div class="input-card">
-            <label class="sr-only" for="battle-reply">あなたの返信</label>
-            <textarea id="battle-reply" maxlength="200" rows="3" placeholder="メロい返信を入力（Enterで送信）" required></textarea>
-          </div>
-          <button class="convert" id="battle-send" type="submit">この返信で勝負</button>
-        </form>
-        <section id="battle-result" class="battle-result" hidden>
-          <p id="battle-verdict" class="battle-verdict"></p>
-          <p id="battle-summary"></p>
-          <div id="battle-players" class="battle-players"></div>
+        <section id="battle-lobby" class="card" aria-label="部屋を作る・入る">
+          <button class="convert" id="battle-create" type="button">部屋を作る</button>
+          <p class="note battle-or">または、相手の部屋番号を入れて参加</p>
+          <form id="battle-join" class="battle-join">
+            <div class="input-card">
+              <label class="sr-only" for="battle-code">部屋番号</label>
+              <input id="battle-code" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4けたの番号" autocomplete="off" required>
+            </div>
+            <button class="sub-button" type="submit">参加する</button>
+          </form>
         </section>
-        <div class="form-buttons">
-          <button class="sub-button" id="battle-leave" type="button">やめる</button>
-          <button class="convert" id="battle-again" type="button" hidden>もう一回（新しい部屋）</button>
+
+        <section id="battle-room" aria-live="polite" hidden>
+          <p class="battle-code-line">部屋番号 <strong id="battle-room-code"></strong></p>
+          <p id="battle-message" class="battle-message"></p>
+          <ul id="battle-members" class="battle-members" aria-label="参加者"></ul>
+          <button class="convert" id="battle-start" type="button" hidden>スタート</button>
+          <div id="battle-topic-wrap" class="chat-history" hidden>
+            <div class="chat-ai battle-topic"><strong>お題</strong><p id="battle-topic"></p></div>
+          </div>
+          <p id="battle-timer" class="battle-timer" hidden></p>
+          <section id="battle-result" class="battle-result" hidden>
+            <p id="battle-verdict" class="battle-verdict"></p>
+            <p id="battle-summary"></p>
+            <div id="battle-players" class="battle-players"></div>
+          </section>
+          <div class="form-buttons">
+            <button class="sub-button" id="battle-leave" type="button">やめる</button>
+            <button class="convert" id="battle-again" type="button" hidden>もう一回（新しい部屋）</button>
+          </div>
+        </section>
+        <p id="battle-status" class="status" role="status"></p>
+      </div>
+      <form id="battle-form" class="chat-composer" hidden>
+        <div class="input-card">
+          <label class="sr-only" for="battle-reply">あなたの返信</label>
+          <textarea id="battle-reply" maxlength="200" rows="2" placeholder="メロい返信を入力（Enterで送信）" required></textarea>
         </div>
-      </section>
-      <p id="battle-status" class="status" role="status"></p>
+        <button class="convert" id="battle-send" type="submit">この返信で勝負</button>
+      </form>
     </section>
 
     <section id="account-panel" class="page-panel" role="tabpanel" aria-labelledby="account-tab" tabindex="0">
