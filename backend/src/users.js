@@ -10,6 +10,7 @@
 // 以後のリクエストに付けて送ります。パスワードの代わりなので、他人に見せないでください。
 
 import { Router } from "express";
+import { checkAccessCode } from "./guard.js";
 import {
   cleanName,
   createUser,
@@ -68,6 +69,9 @@ usersRouter.post("/users", handle(async (req, res) => {
   const gender = req.body?.gender;
   if (!name) return void res.status(400).json({ error: NAME_ERROR });
   if (!GENDERS.includes(gender)) return void res.status(400).json({ error: GENDER_ERROR });
+  if (!checkAccessCode(req.body?.accessCode)) {
+    return void res.status(403).json({ error: "合い言葉がちがいます。チームの人に確認してください。" });
+  }
 
   const result = await createUser(name, gender);
   if (result.error) return void res.status(409).json({ error: NAME_TAKEN });

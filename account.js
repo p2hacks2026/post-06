@@ -35,6 +35,9 @@
   const rankingRefresh = $('#ranking-refresh');
 
   let user = null; // 登録済みならユーザー情報
+  let needsAccessCode = false; // サーバーに合い言葉が設定されているか
+  const accessCodeField = $('#access-code-field');
+  const accessCodeInput = $('#account-access-code');
   let busy = false;
 
   const getToken = () => localStorage.getItem(TOKEN_KEY);
@@ -79,6 +82,9 @@
     cancel.hidden = !editing;
     nameInput.value = editing ? user.name : '';
     for (const radio of form.elements.gender) radio.checked = editing && radio.value === user.gender;
+    // 合い言葉は、新しく登録するときだけ聞く
+    accessCodeField.hidden = editing || !needsAccessCode;
+    accessCodeInput.required = !accessCodeField.hidden;
     setStatus(accountStatus, '');
   }
 
@@ -114,7 +120,7 @@
       if (user) {
         user = (await api('/me', { method: 'PATCH', body: { name, gender } })).user;
       } else {
-        const data = await api('/users', { method: 'POST', body: { name, gender } });
+        const data = await api('/users', { method: 'POST', body: { name, gender, accessCode: accessCodeInput.value.trim() } });
         localStorage.setItem(TOKEN_KEY, data.token);
         user = data.user;
         loadScores();
@@ -330,6 +336,12 @@
   }
 
   async function start() {
+    // 合い言葉が必要なサーバーか、先に聞いておく
+    try {
+      needsAccessCode = Boolean((await api('/config')).accessCode);
+    } catch {
+      needsAccessCode = false;
+    }
     let problem = '';
     if (getToken()) {
       try {

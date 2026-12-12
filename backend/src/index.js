@@ -10,6 +10,7 @@ import { PROMPT_NAME } from "./prompt.js";
 import { chatRouter } from "./chat.js";
 import { usersRouter } from "./users.js";
 import { battleRouter } from "./battle.js";
+import { ACCESS_CODE, guardAi } from "./guard.js";
 
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_TEXT_LENGTH = 500; // 長すぎる入力は断る（API 料金・時間の節約）
@@ -24,7 +25,9 @@ const allowedOrigins = (process.env.CORS_ORIGIN ?? "")
 const app = express();
 app.use(cors({ origin: allowedOrigins.length > 0 ? allowedOrigins : true }));
 app.use(express.json({ limit: "10kb" }));
-app.use("/api/chat", chatRouter);
+// AI を使う API には、合い言葉と使いすぎ防止の守りをつける（guard.js）
+app.use("/api/chat", guardAi, chatRouter);
+app.post("/api/battle/rooms/:code/start", guardAi);
 app.use("/api/battle", battleRouter);
 app.use("/api", usersRouter);
 
@@ -37,13 +40,18 @@ for (const file of ["index.html", "style.css", "script.js", "chat.js", "account.
   });
 }
 
+// 画面が最初に聞きに来る設定（合い言葉の欄を出すかどうか）
+app.get("/api/config", (req, res) => {
+  res.json({ accessCode: Boolean(ACCESS_CODE) });
+});
+
 // 動作確認用：ブラウザで http://localhost:3000/api/health を開くと確認できます
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", models: MODELS, thinkingLevel: THINKING_LEVEL, prompt: PROMPT_NAME });
 });
 
 // メイン API：{ "text": "..." } を受け取り、{ "candidates": [...] } を返します
-app.post("/api/convert", async (req, res) => {
+app.post("/api/convert", guardAi, async (req, res) => {
   const text = req.body?.text;
 
   if (typeof text !== "string" || text.trim() === "") {
@@ -78,6 +86,7 @@ app.listen(PORT, () => {
       if (net.family === "IPv4" && !net.internal) console.log(`  ほかの人はこちら: http://${net.address}:${PORT}`);
     }
   }
+  console.log(ACCESS_CODE ? "  合い言葉: あり（登録した人だけ使えます）" : "  合い言葉: なし（だれでも使えます）");
   console.log(`  モデル: ${MODELS.join(", ")} / 考える量: ${THINKING_LEVEL} / プロンプト: ${PROMPT_NAME}`);
   if (!process.env.GEMINI_API_KEY) {
     console.warn("⚠ GEMINI_API_KEY が未設定です。backend/.env を作ってください");

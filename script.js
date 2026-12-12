@@ -13,12 +13,20 @@ const candidates = document.querySelector('#candidates');
 const status = document.querySelector('#status');
 let converting = false;
 
+// 登録済みなら合い言葉（token）を付けて送る（合い言葉ありのサーバーでは必要）
+function authHeaders() {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = localStorage.getItem('onetsu.token');
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
 async function getCandidates(text) {
   let response;
   try {
     response = await fetch(convertUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(),
       body: JSON.stringify({ text }),
     });
   } catch {

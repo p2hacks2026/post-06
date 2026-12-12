@@ -231,6 +231,14 @@ npm run eval -- melo.md melo-mine.md
 - `prompts/melo-v2.md` は改善案です（お手本の例・3つの候補の役割・長さのルールなどを追加）。良いところがあれば `melo.md` に取り込んでください
 - 新しいファイルを作って試すこともできます（例：`prompts/melo-v3.md` を作って `.env` に `GEMINI_PROMPT=melo-v3.md`）
 
+## インターネットに公開するときの守り
+
+`src/guard.js` で、AI を使う API（変換・診断・対戦のスタート）を守っています。
+
+- **合い言葉**：`.env` に `ACCESS_CODE=〇〇` と書くと、登録に合い言葉が必要になり、登録していない人は AI を使う機能を使えなくなります。空なら今までどおりだれでも使えます
+- **使いすぎ防止**：1人が10分間に AI を呼べる回数を `AI_LIMIT_PER_10MIN`（空なら30）までにします。超えると 429 を返します。合い言葉がないときは接続元ごとに数えるので、トンネル経由だと全員が1人分として数えられます。公開するときは合い言葉も設定してください
+- 画面は `GET /api/config` で、合い言葉の欄を出すかどうかを決めます
+
 ## 設定（`.env`）
 
 | 名前 | 説明 | 例 |
@@ -239,6 +247,8 @@ npm run eval -- melo.md melo-mine.md
 | `GEMINI_MODEL` | 使うモデル（カンマ区切りで予備も指定）。空ならおすすめの順番 | `gemini-3.5-flash,gemini-3.8-flash` |
 | `GEMINI_THINKING_LEVEL` | AI に考えさせる量（`minimal` / `low` / `medium` / `high`）。空なら `low` | `medium` |
 | `EVAL_MODEL` | メロさテスト（`npm run eval`）だけで使うモデル（カンマ区切り）。空なら `GEMINI_MODEL` と同じ | `gemini-3.5-flash-lite,gemini-3.8-flash` |
+| `ACCESS_CODE` | 合い言葉。書くと登録に必要になり、未登録の人は AI を使う機能を使えない | `おねつ2026` |
+| `AI_LIMIT_PER_10MIN` | 1人が10分間に AI を呼べる回数。空なら30 | `30` |
 | `GEMINI_PROMPT` | 使うプロンプト（`prompts` フォルダのファイル名）。空なら `melo.md` | `melo-v2.md` |
 | `PORT` | サーバーのポート | `3000` |
 | `CORS_ORIGIN` | 呼び出しを許可するフロントの URL（カンマ区切り）。空なら全部許可 | `http://localhost:5173` |
