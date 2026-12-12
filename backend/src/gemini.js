@@ -86,9 +86,10 @@ export async function convertToMelo(text) {
  *
  * @template T
  * @param {(model: string, signal: AbortSignal) => Promise<T>} generate 1つのモデルに頼む処理
+ * @param {{ hedgeDelayMs?: number }} [options] 次のモデルにも頼み始めるまでの時間（ミリ秒）
  * @returns {Promise<T>}
  */
-export function runWithModels(generate) {
+export function runWithModels(generate, { hedgeDelayMs = HEDGE_DELAY_MS } = {}) {
   const startedAt = Date.now();
   const seconds = () => ((Date.now() - startedAt) / 1000).toFixed(1);
 
@@ -150,7 +151,7 @@ export function runWithModels(generate) {
           console.warn(`[gemini] ${model} の返事が遅いので、${MODELS[nextIndex]} にも頼みます`);
         }
         startNext();
-      }, HEDGE_DELAY_MS);
+      }, hedgeDelayMs);
     };
 
     startNext();
