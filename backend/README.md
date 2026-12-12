@@ -20,6 +20,22 @@
 - ユーザー登録済みなら、ヘッダー `Authorization: Bearer <token>` を付けて採点すると、結果が保存されます（返事に `"saved": true`）。同じ会話をもう一度採点させると、AI を呼ばずに前回の結果を返します。
 - 採点時の登録情報から判定モードを決め、検証済みの3項目の合計を基礎点としてサーバーで最終点を計算します。登録済みの記録には採点時の性別とモードが残ります。以前の記録は元の点数のまま「旧方式」と表示されます。
 
+### 対戦
+
+| API | 説明 |
+| --- | --- |
+| `POST /api/battle/rooms` | 部屋を作る（作った人がホスト）。4けたの `code` が返る |
+| `POST /api/battle/rooms/:code/join` | 部屋に入る（最大5人） |
+| `POST /api/battle/rooms/:code/start` | ホストが対戦を始める（2人以上）。お題が決まり、60秒の制限時間が始まる |
+| `GET /api/battle/rooms/:code` | いまの様子（画面は2秒ごとに聞きに来る）。全員が返信したか、締め切りを過ぎると採点を始める |
+| `POST /api/battle/rooms/:code/reply` | `{ "text": "..." }` で返信を送る（1〜200文字、1人1回） |
+
+- どれもユーザー登録が必要です（`Authorization: Bearer <token>`）
+- 返信した全員を1回の Gemini 呼び出しでいっしょに採点し、点数の高い順に順位をつけます（1試合で Gemini は1回、同点は同じ順位）。返信しなかった人は順位なしです。返信したのが1人以下なら Gemini を呼びません
+- 結果が出るまで、相手の返信は見えません
+- 部屋はサーバーのメモリにだけあり、15分で消えます。サーバーを止めても消えます（対戦結果は保存しません）
+- お題は `prompts/battle-topics.txt`（1行1つ）、採点基準は `prompts/battle.md` です
+
 ### ユーザー登録・記録・ランキング
 
 | API | 説明 |
@@ -216,6 +232,14 @@ npm run eval -- melo.md melo-mine.md
 - `prompts/melo-v2.md` は改善案です（お手本の例・3つの候補の役割・長さのルールなどを追加）。良いところがあれば `melo.md` に取り込んでください
 - 新しいファイルを作って試すこともできます（例：`prompts/melo-v3.md` を作って `.env` に `GEMINI_PROMPT=melo-v3.md`）
 
+## インターネットに公開するときの守り
+
+`src/guard.js` で、AI を使う API（変換・診断・対戦のスタート）を守っています。
+
+- **合い言葉**：`.env` に `ACCESS_CODE=〇〇` と書くと、登録に合い言葉が必要になり、登録していない人は AI を使う機能を使えなくなります。空なら今までどおりだれでも使えます
+- **使いすぎ防止**：1人が10分間に AI を呼べる回数を `AI_LIMIT_PER_10MIN`（空なら30）までにします。超えると 429 を返します。合い言葉がないときは接続元ごとに数えるので、トンネル経由だと全員が1人分として数えられます。公開するときは合い言葉も設定してください
+- 画面は `GET /api/config` で、合い言葉の欄を出すかどうかを決めます
+
 ## 設定（`.env`）
 
 | 名前 | 説明 | 例 |
@@ -224,6 +248,8 @@ npm run eval -- melo.md melo-mine.md
 | `GEMINI_MODEL` | 使うモデル（カンマ区切りで予備も指定）。空ならおすすめの順番 | `gemini-3.5-flash,gemini-3.8-flash` |
 | `GEMINI_THINKING_LEVEL` | AI に考えさせる量（`minimal` / `low` / `medium` / `high`）。空なら `low` | `medium` |
 | `EVAL_MODEL` | メロさテスト（`npm run eval`）だけで使うモデル（カンマ区切り）。空なら `GEMINI_MODEL` と同じ | `gemini-3.5-flash-lite,gemini-3.8-flash` |
+| `ACCESS_CODE` | 合い言葉。書くと登録に必要になり、未登録の人は AI を使う機能を使えない | `おねつ2026` |
+| `AI_LIMIT_PER_10MIN` | 1人が10分間に AI を呼べる回数。空なら30 | `30` |
 | `GEMINI_PROMPT` | 使うプロンプト（`prompts` フォルダのファイル名）。空なら `melo.md` | `melo-v2.md` |
 | `PORT` | サーバーのポート | `3000` |
 | `CORS_ORIGIN` | 呼び出しを許可するフロントの URL（カンマ区切り）。空なら全部許可 | `http://localhost:5173` |

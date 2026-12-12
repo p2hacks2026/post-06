@@ -139,11 +139,13 @@ export async function ranking() {
       entry.best = s.total;
       entry.bestAt = s.createdAt;
       entry.mode = s.mode ?? "旧方式";
+      // 最高点を出したときの会話（上位3位の人だけ、順位の画面で公開する）
+      entry.talk = { history: s.history, bestReplyNumber: s.bestReplyNumber, reason: s.reason };
     }
     byUser.set(s.userId, entry);
   }
   const rows = [...byUser]
-    .map(([userId, e]) => ({ userId, name: users.get(userId).name, gender: users.get(userId).gender, best: e.best, mode: e.mode, bestAt: e.bestAt, plays: e.plays }))
+    .map(([userId, e]) => ({ userId, name: users.get(userId).name, gender: users.get(userId).gender, best: e.best, mode: e.mode, bestAt: e.bestAt, plays: e.plays, talk: e.talk }))
     .sort((a, b) => b.best - a.best || a.bestAt.localeCompare(b.bestAt));
   // 同点は同じ順位にする（例：1位, 2位, 2位, 4位）
   let rank = 0;

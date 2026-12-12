@@ -10,6 +10,7 @@
 // 以後のリクエストに付けて送ります。パスワードの代わりなので、他人に見せないでください。
 
 import { Router } from "express";
+import { checkAccessCode } from "./guard.js";
 import {
   cleanName,
   createUser,
@@ -24,6 +25,7 @@ import {
 } from "./store.js";
 
 const RANKING_LIMIT = 20;
+const PUBLIC_TALK_RANK = 3; // この順位までの人は、最高点のときの会話をだれでも見られる
 
 const NAME_ERROR = `名前は1〜${NAME_MAX_LENGTH}文字で入力してください。`;
 const GENDER_ERROR = "性別を選んでください。";
@@ -40,7 +42,7 @@ async function requireUser(req, res, next) {
   try {
     const user = await userFromRequest(req);
     if (!user) {
-      res.status(401).json({ error: "ユーザー登録が必要です。マイページから登録してください。" });
+      res.status(401).json({ error: "ユーザー登録が必要です。「設定」から登録してください。" });
       return;
     }
     req.user = user;
@@ -67,6 +69,9 @@ usersRouter.post("/users", handle(async (req, res) => {
   const gender = req.body?.gender;
   if (!name) return void res.status(400).json({ error: NAME_ERROR });
   if (!GENDERS.includes(gender)) return void res.status(400).json({ error: GENDER_ERROR });
+  if (!checkAccessCode(req.body?.accessCode)) {
+    return void res.status(403).json({ error: "合い言葉がちがいます。チームの人に確認してください。" });
+  }
 
   const result = await createUser(name, gender);
   if (result.error) return void res.status(409).json({ error: NAME_TAKEN });
@@ -101,9 +106,10 @@ usersRouter.get("/ranking", handle(async (req, res) => {
   const rows = await ranking();
   // 自分の順位は、上位に入っていなくても返す
   const mine = me ? rows.find((r) => r.userId === me.id) ?? null : null;
-  // 「回答しない」の人は、性別を返さない
-  const strip = ({ userId, gender, ...row }) => ({
+  // 「回答しない」の人は、性別を返さない。会話は上位3位の人の分だけ返す（ほかの人の会話は公開しない）
+  const strip = ({ userId, gender, talk, ...row }) => ({
     ...row,
+    ...(row.rank <= PUBLIC_TALK_RANK && talk?.history ? { talk } : {}),
     ...(gender === "none" ? {} : { gender }),
     isMe: Boolean(me && userId === me.id),
   });

@@ -35,6 +35,9 @@
   const rankingRefresh = $('#ranking-refresh');
 
   let user = null; // 登録済みならユーザー情報
+  let needsAccessCode = false; // サーバーに合い言葉が設定されているか
+  const accessCodeField = $('#access-code-field');
+  const accessCodeInput = $('#account-access-code');
   let busy = false;
 
   const getToken = () => localStorage.getItem(TOKEN_KEY);
@@ -79,6 +82,9 @@
     cancel.hidden = !editing;
     nameInput.value = editing ? user.name : '';
     for (const radio of form.elements.gender) radio.checked = editing && radio.value === user.gender;
+    // 合い言葉は、新しく登録するときだけ聞く
+    accessCodeField.hidden = editing || !needsAccessCode;
+    accessCodeInput.required = !accessCodeField.hidden;
     setStatus(accountStatus, '');
   }
 
@@ -114,7 +120,7 @@
       if (user) {
         user = (await api('/me', { method: 'PATCH', body: { name, gender } })).user;
       } else {
-        const data = await api('/users', { method: 'POST', body: { name, gender } });
+        const data = await api('/users', { method: 'POST', body: { name, gender, accessCode: accessCodeInput.value.trim() } });
         localStorage.setItem(TOKEN_KEY, data.token);
         user = data.user;
         loadScores();
@@ -219,7 +225,7 @@
       scoreList.replaceChildren(...scores.map(scoreItem));
       if (scores.length === 0) {
         summary.textContent = '';
-        setStatus(scoreStatus, 'まだ記録がありません。「メロ会話」で3回返信すると、ここに保存されます。');
+        setStatus(scoreStatus, 'まだ記録がありません。「診断」で3回返信すると、ここに保存されます。');
         return;
       }
       const totals = scores.map((s) => s.total);
@@ -256,7 +262,40 @@
     const best = document.createElement('strong');
     best.textContent = `${row.best}点`;
     item.append(rank, name, best);
+    if (row.talk) item.append(talkDetails(row));
     return item;
+  }
+
+  // 上位3位の人の、最高点を出したときの会話（タップで開く）
+  function talkDetails(row) {
+    const details = document.createElement('details');
+    details.className = 'rank-talk';
+    const summary = document.createElement('summary');
+    summary.textContent = '会話を見る';
+    const talk = document.createElement('ol');
+    talk.className = 'chat-history';
+    let replyNumber = 0;
+    for (const entry of row.talk.history) {
+      const fromUser = entry.role === 'user';
+      if (fromUser) replyNumber++;
+      const line = document.createElement('li');
+      line.className = fromUser ? 'chat-user' : 'chat-ai';
+      const who = document.createElement('strong');
+      who.textContent = fromUser ?
+        `${row.name}${replyNumber === row.talk.bestReplyNumber ? ' ★良かった返信' : ''}` : 'AI';
+      const text = document.createElement('p');
+      text.textContent = entry.text;
+      line.append(who, text);
+      talk.append(line);
+    }
+    details.append(summary, talk);
+    if (row.talk.reason) {
+      const reason = document.createElement('p');
+      reason.className = 'note';
+      reason.textContent = `良かった理由：${row.talk.reason}`;
+      details.append(reason);
+    }
+    return details;
   }
 
   async function loadRanking() {
@@ -272,7 +311,7 @@
         rankingMe.textContent = `あなたは ${data.players}人中 ${data.me.rank}位（${data.me.best}点・${data.me.mode}）です。`;
       }
       setStatus(rankingStatus, data.ranking.length === 0 ?
-        'まだ記録がありません。ユーザー登録して「メロ会話」をすると、ここに載ります。' : '');
+        'まだ記録がありません。「診断」をすると、ここに載ります。' : '');
     } catch (error) {
       setStatus(rankingStatus, error.message, true);
     } finally {
@@ -297,7 +336,7 @@
   const app = document.querySelector('.app');
   const pageTitle = document.querySelector('#account-panel .page-header h1');
   const ONBOARDING_LEAD = lead.textContent;
-  const MYPAGE_LEAD = '登録すると、メロ会話の採点結果が保存され、ランキングに参加できます。';
+  const MYPAGE_LEAD = '登録すると、診断の採点結果が保存され、順位に参加できます。';
 
   function startOnboarding() {
     app.classList.add('onboarding'); // 下のタブを隠して、登録するまでほかの画面に行けないようにする
@@ -309,12 +348,18 @@
   function finishOnboarding() {
     if (!app.classList.contains('onboarding')) return;
     app.classList.remove('onboarding');
-    pageTitle.textContent = 'マイページ';
+    pageTitle.textContent = '設定';
     lead.textContent = MYPAGE_LEAD;
     $('#convert-tab').click(); // メイン画面へ
   }
 
   async function start() {
+    // 合い言葉が必要なサーバーか、先に聞いておく
+    try {
+      needsAccessCode = Boolean((await api('/config')).accessCode);
+    } catch {
+      needsAccessCode = false;
+    }
     let problem = '';
     if (getToken()) {
       try {
