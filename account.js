@@ -120,6 +120,8 @@
         localStorage.setItem(TOKEN_KEY, data.token);
         user = data.user;
         loadScores();
+        render();
+        finishOnboarding();
       }
       render();
     } catch (error) {
@@ -256,18 +258,48 @@
 
   // ---- 最初に、登録済みかどうかを確認する ----
 
+  // ---- はじめての人は、まず登録画面だけを出す ----
+
+  const app = document.querySelector('.app');
+  const leadText = lead.textContent;
+  const pageTitle = document.querySelector('#account-panel .page-header h1');
+
+  function startOnboarding() {
+    $('#account-tab').click(); // マイページを開く
+    app.classList.add('onboarding'); // 下のタブを隠して、登録するまでほかの画面に行けないようにする
+    pageTitle.textContent = 'ようこそ';
+    lead.textContent = 'はじめに、ユーザーネームと性別を登録してください。採点結果の保存とランキングに使います。';
+    lead.hidden = false;
+    nameInput.focus();
+  }
+
+  function finishOnboarding() {
+    if (!app.classList.contains('onboarding')) return;
+    app.classList.remove('onboarding');
+    lead.textContent = leadText;
+    pageTitle.textContent = 'マイページ';
+    $('#convert-tab').click(); // 登録できたらメイン画面へ
+  }
+
   async function start() {
+    // 合い言葉がなければ、サーバーに聞くまでもなく未登録なので、すぐ登録画面にする
+    if (!getToken()) startOnboarding();
     let problem = '';
     if (getToken()) {
       try {
         user = (await api('/me')).user;
       } catch (error) {
         // 合い言葉が使えない（サーバーのデータが消えた等）ときは、登録し直してもらう
-        if (error.status === 401) localStorage.removeItem(TOKEN_KEY);
-        else problem = error.message;
+        if (error.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          startOnboarding();
+        } else {
+          problem = error.message;
+        }
       }
     }
     render();
+    if (app.classList.contains('onboarding')) lead.hidden = false;
     if (problem) setStatus(accountStatus, `${problem}（登録済みの場合は、サーバー起動後にページを再読み込みしてください）`, true);
   }
 
