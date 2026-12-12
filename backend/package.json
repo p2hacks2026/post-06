@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "models": "node scripts/listModels.js"
+    "models": "node scripts/listModels.js",
+    "compare": "node scripts/compare.js",
+    "eval": "node scripts/evaluate.js"
   },
   "engines": {
     "node": ">=22"

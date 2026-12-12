@@ -3,7 +3,12 @@
 import "dotenv/config"; // backend/.env の中身を process.env に読み込む（一番最初に書く）
 import express from "express";
 import cors from "cors";
-import { convertToMelo, MODELS } from "./gemini.js";
+import { networkInterfaces } from "node:os";
+import { fileURLToPath } from "node:url";
+import { convertToMelo, describeError, MODELS, THINKING_LEVEL } from "./gemini.js";
+import { PROMPT_NAME } from "./prompt.js";
+import { chatRouter } from "./chat.js";
+import { usersRouter } from "./users.js";
 
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_TEXT_LENGTH = 500; // 長すぎる入力は断る（API 料金・時間の節約）
@@ -18,10 +23,20 @@ const allowedOrigins = (process.env.CORS_ORIGIN ?? "")
 const app = express();
 app.use(cors({ origin: allowedOrigins.length > 0 ? allowedOrigins : true }));
 app.use(express.json({ limit: "10kb" }));
+app.use("/api/chat", chatRouter);
+app.use("/api", usersRouter);
+
+// 画面に必要なファイルだけを配信する。
+const frontendRoot = fileURLToPath(new URL("../../", import.meta.url));
+for (const file of ["index.html", "style.css", "script.js", "chat.js", "account.js"]) {
+  app.get(file === "index.html" ? ["/", "/index.html"] : `/${file}`, (req, res) => {
+    res.sendFile(file, { root: frontendRoot });
+  });
+}
 
 // 動作確認用：ブラウザで http://localhost:3000/api/health を開くと確認できます
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", models: MODELS });
+  res.json({ status: "ok", models: MODELS, thinkingLevel: THINKING_LEVEL, prompt: PROMPT_NAME });
 });
 
 // メイン API：{ "text": "..." } を受け取り、{ "candidates": [...] } を返します
@@ -41,19 +56,26 @@ app.post("/api/convert", async (req, res) => {
     const candidates = await convertToMelo(text.trim());
     res.json({ candidates });
   } catch (err) {
-    console.error("[convert] 変換に失敗しました:", err);
+    console.error(`[convert] 変換に失敗しました：${describeError(err)}`);
     res.status(502).json({ error: "メロ変換に失敗しました。時間をおいてもう一度試してください" });
   }
 });
 
 // JSON の形が壊れているときなどのエラー（引数が4つあると Express がエラー処理用だと判断します）
 app.use((err, req, res, next) => {
-  console.error(err);
+  console.warn("[request] リクエストの処理に失敗しました");
   res.status(400).json({ error: "リクエストの形式が正しくありません" });
 });
 
 app.listen(PORT, () => {
-  console.log(`メロ変換 API 起動: http://localhost:${PORT}  (models: ${MODELS.join(", ")})`);
+  console.log(`メロ変換 API 起動: http://localhost:${PORT}`);
+  // 同じ Wi-Fi のほかの人は、こちらの住所で開けます
+  for (const nets of Object.values(networkInterfaces())) {
+    for (const net of nets ?? []) {
+      if (net.family === "IPv4" && !net.internal) console.log(`  ほかの人はこちら: http://${net.address}:${PORT}`);
+    }
+  }
+  console.log(`  モデル: ${MODELS.join(", ")} / 考える量: ${THINKING_LEVEL} / プロンプト: ${PROMPT_NAME}`);
   if (!process.env.GEMINI_API_KEY) {
     console.warn("⚠ GEMINI_API_KEY が未設定です。backend/.env を作ってください");
   }
