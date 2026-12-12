@@ -160,6 +160,22 @@ npm run compare -- 明日ひま？
 比べる設定は `scripts/compare.js` の一番上の `SETUPS` を書き換えれば変えられます。
 1回試すたびに、設定の数だけ Gemini を呼ぶので、無料枠の回数を使います。
 
+### メロさテスト（20個の文をまとめて試す）
+
+`eval/inputs.txt` にある「テスト用の文」20個を、まとめて変換して表にします。
+プロンプトを直したら、毎回これで全部試して点をつけると、良くなったかどうかが分かります。
+
+```bash
+npm run eval -- melo.md melo-mine.md
+```
+
+（PowerShell では `npm.cmd run eval -- melo.md melo-mine.md`。ファイル名を省くと `.env` の `GEMINI_PROMPT` で試します）
+
+- 結果は `eval/results/日時.md` に保存されます（Git には入りません）
+- 表の「点」「メモ」の列を自分で埋めます（キュンとする＝5、ふつう＝3、変・キザすぎ・意味が変わった＝1）
+- テスト用の文は `eval/inputs.txt` に「場面: 文」の形で追加できます
+- 1回で「文の数 × プロンプトの数」だけ Gemini を呼ぶので、無料枠の回数に注意してください
+
 ## プロンプトを編集する（プロンプト担当向け）
 
 **`prompts/melo.md` だけ編集すれば OK です。** プログラムを触る必要はありません。
@@ -193,6 +209,8 @@ backend/
 ├── src/prompt.js         … プロンプトのファイルを読み込む処理
 ├── scripts/listModels.js … 使えるモデル一覧を表示（npm run models）
 ├── scripts/compare.js    … 設定ごとの出来と時間を比べる（npm run compare）
+├── scripts/evaluate.js   … テスト用の文をまとめて変換して表にする（npm run eval）
+├── eval/inputs.txt       … メロさテスト用の文
 ├── .env.example          … .env のひな形（.env は Git に入れない）
 └── package.json
 ```
