@@ -11,7 +11,7 @@
 //   日時.md  … VS Code などで読む用
 //
 // 無料枠は「1つのモデルにつき1日の回数」が決まっています。
-// 回数制限（429）になったら .env の GEMINI_MODEL にある次のモデルで続けます。
+// 回数制限（429）になったら、次のモデルで続けます（.env の EVAL_MODEL、なければ GEMINI_MODEL の順）。
 // 全部のモデルが回数制限になったら、残りは試さずに終わります。
 
 import "dotenv/config";
@@ -19,6 +19,12 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { buildPrompt, PROMPT_NAME } from "../src/prompt.js";
 import { describeError, generateOnce, MODELS, THINKING_LEVEL } from "../src/gemini.js";
+
+// テストに使うモデル。.env の EVAL_MODEL に書くと、アプリ本体（GEMINI_MODEL）とは別のモデルでテストできます。
+// こうしておくと、テストで回数制限になっても、アプリ本体のモデルの回数は減りません。
+const EVAL_MODELS = process.env.EVAL_MODEL
+  ? process.env.EVAL_MODEL.split(",").map((m) => m.trim()).filter(Boolean)
+  : MODELS;
 
 const INPUTS_FILE = fileURLToPath(new URL("../eval/inputs.txt", import.meta.url));
 const RESULTS_DIR = fileURLToPath(new URL("../eval/results/", import.meta.url));
@@ -51,7 +57,7 @@ const limitedModels = new Set();
 async function convert(promptName, text) {
   const prompt = await buildPrompt(text, promptName);
   let lastError = "使えるモデルがありません";
-  for (const model of MODELS) {
+  for (const model of EVAL_MODELS) {
     if (limitedModels.has(model)) continue;
     const startedAt = Date.now();
     try {
@@ -91,7 +97,7 @@ async function runAll(jobs) {
 const cell = (s) => String(s).replaceAll("|", "\\|").replaceAll("\n", " ");
 
 const stamp = new Date().toISOString().slice(0, 16).replace("T", "_").replace(":", "");
-let markdown = `# メロさテスト ${stamp}\n\nモデル：${MODELS.join(" → ")} / 考える量：${THINKING_LEVEL}\n\n`;
+let markdown = `# メロさテスト ${stamp}\n\nモデル：${EVAL_MODELS.join(" → ")} / 考える量：${THINKING_LEVEL}\n\n`;
 // Excel 用の表（1行目は見出し）
 const csvRows = [["プロンプト", "#", "場面", "元の文", "候補1", "候補2", "候補3", "点", "メモ", "モデル"]];
 markdown += "点のつけ方：送られたらキュンとする＝5、ふつう＝3、変・キザすぎ・意味が変わった＝1\n\n";
@@ -124,5 +130,5 @@ const failed = csvRows.slice(1).filter((row) => String(row[4]).startsWith("（�
 console.log(`\n結果を保存しました：eval/results/${stamp}.csv（Excel で開いて点をつける用）`);
 console.log(`                    eval/results/${stamp}.md（読む用）`);
 if (failed > 0) {
-  console.log(`※ ${failed} 件が失敗しました。429（回数制限）なら、時間をおくか、.env の GEMINI_MODEL に別のモデルを足してください。`);
+  console.log(`※ ${failed} 件が失敗しました。429（回数制限）なら、時間をおくか、.env の EVAL_MODEL に別のモデルを足してください。`);
 }

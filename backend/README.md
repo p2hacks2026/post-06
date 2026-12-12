@@ -174,7 +174,8 @@ npm run eval -- melo.md melo-mine.md
 - 結果は `eval/results/` に保存されます（Git には入りません）
   - `日時.csv` … Excel で開いて「点」「メモ」の列を埋める用（キュンとする＝5、ふつう＝3、変・キザすぎ・意味が変わった＝1）
   - `日時.md` … VS Code などで読む用
-- 無料枠は「1つのモデルにつき1日20回」などの回数制限があります。回数制限（429）になったら、`.env` の `GEMINI_MODEL` にある次のモデルで続けます
+- 無料枠は「1つのモデルにつき1日20回」などの回数制限があります（日本時間の17時ごろに戻ります）。回数制限（429）になったら、次のモデルで続けます
+- `.env` に `EVAL_MODEL=モデル1,モデル2,…` と書くと、テストだけ別のモデルを使います。アプリ本体の回数を減らさずにテストできます
 - テスト用の文は `eval/inputs.txt` に「場面: 文」の形で追加できます
 - 1回で「文の数 × プロンプトの数」だけ Gemini を呼ぶので、無料枠の回数に注意してください
 
@@ -196,6 +197,7 @@ npm run eval -- melo.md melo-mine.md
 | `GEMINI_API_KEY` | Gemini の API キー（必須） | |
 | `GEMINI_MODEL` | 使うモデル（カンマ区切りで予備も指定）。空ならおすすめの順番 | `gemini-3.5-flash,gemini-3.8-flash` |
 | `GEMINI_THINKING_LEVEL` | AI に考えさせる量（`minimal` / `low` / `medium` / `high`）。空なら `low` | `medium` |
+| `EVAL_MODEL` | メロさテスト（`npm run eval`）だけで使うモデル（カンマ区切り）。空なら `GEMINI_MODEL` と同じ | `gemini-3.5-flash-lite,gemini-3.8-flash` |
 | `GEMINI_PROMPT` | 使うプロンプト（`prompts` フォルダのファイル名）。空なら `melo.md` | `melo-v2.md` |
 | `PORT` | サーバーのポート | `3000` |
 | `CORS_ORIGIN` | 呼び出しを許可するフロントの URL（カンマ区切り）。空なら全部許可 | `http://localhost:5173` |
