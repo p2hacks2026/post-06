@@ -279,6 +279,8 @@ h2 { margin: 0; font-size: 1rem; }
 .chat-result p, .chat-result blockquote { margin: var(--space-xs) 0; }
 .chat-total { color: var(--accent); font-size: 1.5rem; font-weight: 700; }
 .zero-score-replies li { white-space: pre-wrap; overflow-wrap: anywhere; }
+.score-quotes { overflow-wrap: anywhere; }
+.score-quotes strong { white-space: pre-wrap; }
 .chat-reset { padding-inline: var(--space-md); color: var(--accent); }
 
 /* はじめての登録画面：下のタブと、登録以外の部分を隠す */

@@ -12,7 +12,8 @@
 
 ### メロ会話
 
-- `POST /api/chat/turn` に `{ "history": [] }` を送ると、AIの最初の一言が `{ "reply": "..." }` で返ります。途中の返信では `assistant` と `user` が交互に並ぶ履歴（2件または4件）を送ります。各発言は `{ "role": "assistant", "text": "..." }` の形式です。
+- `POST /api/chat/turn` に `{ "history": [] }` を送ると、AIの最初の一言と `conversationToken` が返ります。途中の返信では、同じ `conversationToken` と、`assistant` と `user` が交互に並ぶ履歴（2件または4件）を送ります。各発言は `{ "role": "assistant", "text": "..." }` の形式です。
+- 相手役は開始時の登録性別で決まり、その会話中は固定されます。共通ルールは [prompts/chat.md](prompts/chat.md)、個別の話題・態度は [女性の相手役](prompts/chat-woman.md)、[男性の相手役](prompts/chat-man.md)、[性別を限定しない相手役](prompts/chat-neutral.md) で調整できます。サーバーを再起動した場合は新しい会話を始めてください。
 - `POST /api/chat/score` にAIとユーザーの発言が交互に3件ずつ並ぶ履歴（計6件）を送ると、最終点 `total`、判定モード `mode`、良かった返信の番号と理由、改善対象の返信番号と改善例が返ります。採点失敗時は同じ履歴で再試行できます。
 - ユーザーの返信は1件200文字までです。アプリは履歴をページのメモリに保持し、必要な履歴を Gemini に送ります。
 - 相手役の指示は [prompts/chat.md](prompts/chat.md)、採点基準は [prompts/score.md](prompts/score.md) にあります。変更は次のリクエストから反映されます。

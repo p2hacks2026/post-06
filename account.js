@@ -188,7 +188,25 @@
       }
       details.append(label, list);
     }
-    details.append(talk, reason, improvement);
+    details.append(talk, reason);
+    if (score.missedPoints?.length) {
+      const replies = score.history.filter(({ role }) => role === 'user');
+      const heading = document.createElement('h3');
+      heading.textContent = '惜しかったポイント';
+      const list = document.createElement('ul');
+      list.className = 'score-quotes';
+      for (const { replyNumber, reason } of score.missedPoints) {
+        const item = document.createElement('li');
+        const quote = document.createElement('strong');
+        quote.textContent = `返信${replyNumber}「${replies[replyNumber - 1].text}」`;
+        const detail = document.createElement('p');
+        detail.textContent = reason;
+        item.append(quote, detail);
+        list.append(item);
+      }
+      details.append(heading, list);
+    }
+    details.append(improvement);
     item.append(details);
     return item;
   }
