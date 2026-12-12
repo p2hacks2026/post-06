@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
   <script src="chat.js" defer></script>
+  <script src="account.js" defer></script>
 </head>
 <body>
   <main class="app">
@@ -48,6 +49,7 @@
           <h2 id="chat-result-heading">採点結果</h2>
           <p id="chat-total" class="chat-total"></p>
           <p>この点数はこのアプリ独自の評価です。</p>
+          <p id="chat-saved" class="note"></p>
           <ul id="chat-breakdown"></ul>
           <h3>良かった返信</h3>
           <blockquote id="chat-best"></blockquote>
@@ -70,10 +72,68 @@
       </div>
     </section>
 
+    <section id="ranking-panel" class="page-panel" role="tabpanel" aria-labelledby="ranking-tab" tabindex="0" hidden>
+      <header class="page-header">
+        <h1>ランキング</h1>
+        <p>メロ会話の最高点で並んでいます。</p>
+      </header>
+      <p id="ranking-me" class="ranking-me" hidden></p>
+      <ol id="ranking-list" class="ranking-list" aria-label="ランキング"></ol>
+      <p id="ranking-status" class="status" role="status"></p>
+      <button class="sub-button" id="ranking-refresh" type="button">更新する</button>
+    </section>
+
+    <section id="account-panel" class="page-panel" role="tabpanel" aria-labelledby="account-tab" tabindex="0" hidden>
+      <header class="page-header">
+        <h1>マイページ</h1>
+        <p id="account-lead">登録すると、メロ会話の採点結果が保存され、ランキングに参加できます。</p>
+      </header>
+
+      <section id="profile" class="card" aria-labelledby="profile-heading" hidden>
+        <h2 id="profile-heading">プロフィール</h2>
+        <dl class="profile-list">
+          <div><dt>名前</dt><dd id="profile-name"></dd></div>
+          <div><dt>性別</dt><dd id="profile-gender"></dd></div>
+        </dl>
+        <button class="sub-button" id="profile-edit" type="button">変更する</button>
+      </section>
+
+      <form id="account-form" class="card" hidden>
+        <h2 id="account-form-heading">ユーザー登録</h2>
+        <label class="field-label" for="account-name">ユーザーネーム</label>
+        <div class="input-card">
+          <input id="account-name" name="name" type="text" maxlength="20" autocomplete="nickname" required aria-describedby="account-name-note">
+        </div>
+        <p class="note" id="account-name-note">1〜20文字。ランキングに表示されます。</p>
+        <fieldset class="gender-field">
+          <legend class="field-label">性別</legend>
+          <label><input type="radio" name="gender" value="male" required> 男性</label>
+          <label><input type="radio" name="gender" value="female"> 女性</label>
+          <label><input type="radio" name="gender" value="other"> その他</label>
+          <label><input type="radio" name="gender" value="none"> 回答しない</label>
+        </fieldset>
+        <p class="note">性別はほかの人には表示されません。</p>
+        <p id="account-status" class="status" role="status"></p>
+        <div class="form-buttons">
+          <button class="sub-button" id="account-cancel" type="button" hidden>やめる</button>
+          <button class="convert" id="account-submit" type="submit">登録する</button>
+        </div>
+      </form>
+
+      <section id="score-history" aria-labelledby="score-history-heading" hidden>
+        <h2 id="score-history-heading">採点の記録</h2>
+        <p id="score-summary" class="score-summary"></p>
+        <ol id="score-list" class="score-list"></ol>
+        <p id="score-status" class="status" role="status"></p>
+      </section>
+    </section>
+
     <div class="bottom-nav">
       <div class="tabs" role="tablist" aria-label="機能">
         <button id="convert-tab" type="button" role="tab" aria-selected="true" aria-controls="convert-panel">文章変換</button>
         <button id="chat-tab" type="button" role="tab" aria-selected="false" aria-controls="chat-panel" tabindex="-1">メロ会話</button>
+        <button id="ranking-tab" type="button" role="tab" aria-selected="false" aria-controls="ranking-panel" tabindex="-1">ランキング</button>
+        <button id="account-tab" type="button" role="tab" aria-selected="false" aria-controls="account-panel" tabindex="-1">マイページ</button>
       </div>
     </div>
   </main>
