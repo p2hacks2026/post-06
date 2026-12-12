@@ -110,11 +110,11 @@ LINE連携は今後の展望とし、今回は変換結果をワンタップで�
 Geminiのモデルが混んでいるときは、予備のモデルに自動で切り替えて返事を待たせないようにしています。一方で、回数制限（無料枠）をむだに使わないよう、同時に頼むモデルは2つまでにしました。インターネットに公開するときは、合い言葉と使いすぎ防止で、知らない人にAIを使われないようにしています。
 
 ## スクリーンショット(任意)
-<img width="240" height="670" alt="S__169451533_0" src="https://github.com/user-attachments/assets/f86bc808-663a-4dca-9933-2b08cdbf9b8b" />
-<img width="240" height="670" alt="S__169451536_0" src="https://github.com/user-attachments/assets/b84d2afe-c3e7-4953-970d-dbcba0f5f3f2" />
-<img width="240" height="670" alt="S__169451535_0" src="https://github.com/user-attachments/assets/1d9ffa3d-ada7-4476-903e-8afcba83d47b" />
-<img width="240" height="670" alt="S__169451534_0" src="https://github.com/user-attachments/assets/127740c1-1c58-4fd2-81e6-0d32404d360d" />
-<img width="240" height="670" alt="S__169451537_0" src="https://github.com/user-attachments/assets/3203c308-a77c-44ca-8b50-585d584ca22e" />
+<img width="240" height="590" alt="S__169451533_0" src="https://github.com/user-attachments/assets/f86bc808-663a-4dca-9933-2b08cdbf9b8b" />
+<img width="240" height="590" alt="S__169451536_0" src="https://github.com/user-attachments/assets/b84d2afe-c3e7-4953-970d-dbcba0f5f3f2" />
+<img width="240" height="590" alt="S__169451535_0" src="https://github.com/user-attachments/assets/1d9ffa3d-ada7-4476-903e-8afcba83d47b" />
+<img width="240" height="590" alt="S__169451534_0" src="https://github.com/user-attachments/assets/127740c1-1c58-4fd2-81e6-0d32404d360d" />
+<img width="240" height="590" alt="S__169451537_0" src="https://github.com/user-attachments/assets/3203c308-a77c-44ca-8b50-585d584ca22e" />
 
 
 
