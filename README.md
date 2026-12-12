@@ -110,7 +110,12 @@ LINE連携は今後の展望とし、今回は変換結果をワンタップで�
 Geminiのモデルが混んでいるときは、予備のモデルに自動で切り替えて返事を待たせないようにしています。一方で、回数制限（無料枠）をむだに使わないよう、同時に頼むモデルは2つまでにしました。インターネットに公開するときは、合い言葉と使いすぎ防止で、知らない人にAIを使われないようにしています。
 
 ## スクリーンショット(任意)
-ここにはスクリーンショットを貼ります。そのままでもよいですし、画像を編集しておしゃれにしてもよいです(全くの捏造というのはしないでください)。GitHubのエディタに画像をドロップ&ドロップすると張り付きます。
+<img width="870<img width="870" height="1882" alt="S__169451537_0" src="https://github.com/user-attachments/assets/16a5cf9d-baa4-4309-a362-065b64cc72a8" />
+<img width="870" height="1882" alt="S__169451536_0" src="https://github.com/user-attachments/assets/b84d2afe-c3e7-4953-970d-dbcba0f5f3f2" />
+<img width="870" height="1882" alt="S__169451535_0" src="https://github.com/user-attachments/assets/1d9ffa3d-ada7-4476-903e-8afcba83d47b" />
+<img width="870" height="1882" alt="S__169451534_0" src="https://github.com/user-attachments/assets/127740c1-1c58-4fd2-81e6-0d32404d360d" />
+" height="1882" alt="S__169451533_0" src="https://github.com/user-attachments/assets/5bd40f19-3ccc-418a-b9cf-355ccb90c5f7" />
+
 
 ## 開発体制
 
