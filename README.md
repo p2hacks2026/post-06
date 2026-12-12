@@ -1,3 +1,4 @@
+<img width="870" height="1882" alt="S__169451543_0" src="https://github.com/user-attachments/assets/0eba4095-faf2-4501-8bf0-9118122df025" />
 # P2HACKS2026アピールシート
 
 ## プロダクト名
@@ -115,6 +116,9 @@ Geminiのモデルが混んでいるときは、予備のモデルに自動で�
 <img width="240" height="560" alt="S__169451535_0" src="https://github.com/user-attachments/assets/1d9ffa3d-ada7-4476-903e-8afcba83d47b" />
 <img width="240" height="560" alt="S__169451540" src="https://github.com/user-attachments/assets/1aaff2bc-f720-464d-aec5-ba009789b972" />
 <img width="240" height="560" alt="S__169451537_0" src="https://github.com/user-attachments/assets/3203c308-a77c-44ca-8b50-585d584ca22e" />
+<img width="240" height="560" alt="S__169451543_0" src="https://github.com/user-attachments/assets/4c247680-539a-4e0d-8371-6e98cc0dc6b1" />
+<img width="240" height="560" alt="S__169451544_0" src="https://github.com/user-attachments/assets/bceefbe2-6638-4ea7-a9bf-caa77f737ef6" />
+
 
 
 
