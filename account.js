@@ -9,7 +9,9 @@
   // HTML ファイルを直接開いたとき（file://）だけ、このパソコンのサーバーに頼む。
   const API_BASE = `${(location.protocol === 'file:' ? 'http://localhost:3000' : '')}/api`;
   const TOKEN_KEY = 'onetsu.token';
-  const GENDER_LABELS = { male: '男性', female: '女性', other: 'その他', none: '回答しない' };
+  const GENDER_LABELS = { male: '男', female: '女性', other: 'その他', none: '回答しない' };
+  // ランキングでの呼び方（女の子は丁寧に、男はそっけなく）。「回答しない」は出さない
+  const RANKING_GENDER = { male: '男', female: '女の子', other: 'その他' };
   const SCORE_FIELDS = [
     ['consideration', '気遣い', 30],
     ['naturalness', '自然さ', 30],
@@ -210,6 +212,13 @@
     const name = document.createElement('span');
     name.className = 'rank-name';
     name.textContent = row.isMe ? `${row.name}（あなた）` : row.name;
+    const label = RANKING_GENDER[row.gender];
+    if (label) {
+      const gender = document.createElement('span');
+      gender.className = `rank-gender gender-${row.gender}`;
+      gender.textContent = label;
+      name.append(' ', gender);
+    }
     const best = document.createElement('strong');
     best.textContent = `${row.best}点`;
     item.append(rank, name, best);
