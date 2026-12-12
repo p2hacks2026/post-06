@@ -113,7 +113,7 @@ Geminiのモデルが混んでいるときは、予備のモデルに自動で�
 ## スクリーンショット(任意)
 <img width="240" height="560" alt="S__169451534_0" src="https://github.com/user-attachments/assets/127740c1-1c58-4fd2-81e6-0d32404d360d" />
 <img width="240" height="560" alt="S__169451535_0" src="https://github.com/user-attachments/assets/1d9ffa3d-ada7-4476-903e-8afcba83d47b" />
-<img width="240" height="560" alt="S__169451536_0" src="https://github.com/user-attachments/assets/b84d2afe-c3e7-4953-970d-dbcba0f5f3f2" />
+<img width="240" height="560" alt="S__169451540" src="https://github.com/user-attachments/assets/1aaff2bc-f720-464d-aec5-ba009789b972" />
 <img width="240" height="560" alt="S__169451537_0" src="https://github.com/user-attachments/assets/3203c308-a77c-44ca-8b50-585d584ca22e" />
 
 
