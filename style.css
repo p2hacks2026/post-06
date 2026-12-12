@@ -383,6 +383,120 @@ input[type="text"]:focus { outline: none; }
   font-weight: 700;
 }
 
+/* =========================================================
+   ネタ機能：男で登録すると、アプリがボロくなる（女尊男卑）
+   account.js が <html data-gender="male"> を付けたときだけ効きます。
+   ボタンの大きさや文字の読みやすさは残して、見た目だけボロくしています。
+   ========================================================= */
+.male-notice { display: none; }
+[data-gender="male"] .male-notice {
+  display: block;
+  margin-top: var(--space-xs);
+  padding: 2px 6px;
+  border: 1px dashed #8a7a62;
+  color: #6b5a40;
+  background: #e8dcc0;
+  font-size: .75rem;
+  transform: rotate(-1deg);
+}
+[data-gender="male"] {
+  --text: #3b352c;
+  --muted: #776a56;
+  --accent: #5a4f40;
+  --pink: #5a4f40;
+  --pink-soft: #b5a78c;
+  --background: #c9bb9e;
+  --surface: #ddd2b8;
+  --white: #f1ead9;
+  --deboss: #a8987a;
+  --button-start: #6d6253;
+  --button-end: #6d6253;
+  --shadow: none;
+  --card-shadow: none;
+  --radius-card: 3px;
+  --radius-button: 2px;
+  --radius-pill: 3px;
+}
+/* 段ボールのような地に、コーヒーのシミ */
+[data-gender="male"] body { background: #8f8063; }
+[data-gender="male"] .app {
+  background:
+    radial-gradient(circle at 82% 18%, #a8906a55 0 22px, #a8906a22 23px 30px, transparent 31px),
+    radial-gradient(circle at 15% 72%, #8a714d44 0 34px, transparent 35px),
+    repeating-linear-gradient(90deg, #c9bb9e 0 6px, #c4b597 6px 7px);
+  border: 2px solid #6d6253;
+}
+[data-gender="male"] .app::after { background: #b5a78c; height: 40px; border-radius: 0; transform: rotate(-2deg); }
+/* タイトルは手書きの貼り紙ふう。ちょっと傾いて、色あせている */
+[data-gender="male"] .intro h1 {
+  display: inline-block;
+  color: #4a4236;
+  font: 900 clamp(2.2rem, 9vw, 2.8rem)/1.1 'Yu Gothic', 'Hiragino Sans', sans-serif;
+  text-shadow: none;
+  opacity: .8;
+  transform: rotate(-3deg);
+}
+[data-gender="male"] .intro h1::after {
+  content: '（男性用）';
+  margin-left: 4px;
+  font-size: .8rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+[data-gender="male"] .brand-sub { letter-spacing: .05em; font-family: monospace; }
+/* 入力欄やカードは、セロハンテープでとめた紙 */
+[data-gender="male"] .input-card,
+[data-gender="male"] .card,
+[data-gender="male"] .chat-result {
+  position: relative;
+  border: 1px dashed #8a7a62;
+  background: #ece3cd;
+  transform: rotate(-.6deg);
+}
+[data-gender="male"] .input-card::before,
+[data-gender="male"] .card::before,
+[data-gender="male"] .chat-result::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 70px;
+  height: 18px;
+  background: #f5efcf99;
+  border: 1px solid #d9cf9f;
+  transform: translateX(-50%) rotate(4deg);
+}
+/* ボタンは角ばってガタガタ、ひびのような線つき */
+[data-gender="male"] .convert {
+  background: #6d6253;
+  border: 2px solid #3b352c;
+  letter-spacing: 0;
+  transform: rotate(1deg);
+  box-shadow: 3px 3px 0 #3b352c;
+}
+[data-gender="male"] .convert:disabled { background: #b5a78c; box-shadow: none; }
+[data-gender="male"] .sub-button { border: 2px solid #6d6253; background: #ece3cd; transform: rotate(-1deg); }
+/* 候補・ランキング・記録は、ずれて並ぶ */
+[data-gender="male"] .candidate,
+[data-gender="male"] .ranking-list li,
+[data-gender="male"] .score-list details { border: 1px solid #8a7a62; background: #ece3cd; }
+[data-gender="male"] .candidate:nth-child(odd),
+[data-gender="male"] .ranking-list li:nth-child(odd) { transform: rotate(.8deg) translateX(3px); }
+[data-gender="male"] .candidate:nth-child(even),
+[data-gender="male"] .ranking-list li:nth-child(even) { transform: rotate(-.7deg) translateX(-2px); }
+[data-gender="male"] .section-label { font-family: monospace; letter-spacing: .1em; }
+/* 下のタブは、ガタついた木の札 */
+[data-gender="male"] .bottom-nav { background: #9c8d70; border-top: 3px double #5a4f40; }
+[data-gender="male"] .tabs { background: #b5a78c; border: 1px solid #6d6253; }
+[data-gender="male"] .tabs button:nth-child(2) { transform: rotate(2deg); }
+[data-gender="male"] .tabs button:nth-child(4) { transform: rotate(-2deg); }
+[data-gender="male"] .tabs [aria-selected="true"] { background: #5a4f40; }
+/* メロ会話の吹き出しも紙きれに */
+[data-gender="male"] .chat-history li { border: 1px solid #8a7a62; background: #ece3cd; }
+[data-gender="male"] .chat-history .chat-user { background: #d4c6a6; }
+[data-gender="male"] .chat-header,
+[data-gender="male"] .chat-composer { background: #d4c6a6; border-color: #8a7a62; }
+
 @media (max-width: 480px) {
   body { padding: env(safe-area-inset-top) 0 0; }
   .app { width: 100%; max-height: none; border-radius: 0; }

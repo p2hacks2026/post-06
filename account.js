@@ -88,6 +88,9 @@
   }
 
   function render() {
+    // 性別を画面のいちばん外側に印として付ける。男なら style.css の「ボロ版」になる（ネタ機能）
+    if (user) document.documentElement.dataset.gender = user.gender;
+    else delete document.documentElement.dataset.gender;
     lead.hidden = Boolean(user);
     historySection.hidden = !user;
     if (!user) {
