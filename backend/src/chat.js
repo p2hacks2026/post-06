@@ -193,8 +193,8 @@ chatRouter.post("/turn", chatHandler({
   schema: turnSchema,
   // 会話は自然さ・バリエーション重視。考える量は少なめにして、すぐ返事する
   generationConfig: { temperature: 1.0, thinking_level: "low" },
-  timeoutMs: 12_000,
-  hedgeDelayMs: 4_000,
+  timeoutMs: 20_000,
+  hedgeDelayMs: 8_000,
   validate: validateTurn,
   failure: "AIの返信を取得できませんでした。もう一度お試しください。",
 }));
