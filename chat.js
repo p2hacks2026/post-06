@@ -136,8 +136,8 @@
     improvementHeading.textContent = `改善例（${data.improvementReplyNumber}回目の返信）`;
     improvement.textContent = data.improvement;
     savedNote.textContent = data.saved ?
-      '採点結果をマイページに保存しました。' :
-      'マイページでユーザー登録すると、採点結果が保存されてランキングに参加できます。';
+      '採点結果を「設定」に保存しました。上位3位に入ると、この会話はほかの人にも公開されます。' :
+      '「設定」でユーザー登録すると、採点結果が保存されて順位に参加できます。';
     result.hidden = false;
     if (data.saved) document.dispatchEvent(new CustomEvent('scoresaved'));
   }

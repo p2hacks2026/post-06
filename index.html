@@ -41,7 +41,7 @@
     <section id="chat-panel" class="chat-panel" role="tabpanel" aria-labelledby="chat-tab" hidden>
       <header class="chat-header">
         <div>
-          <h1>メロ会話</h1>
+          <h1>診断</h1>
           <p id="chat-progress">返信 0 / 3回</p>
         </div>
         <button class="chat-reset" id="chat-reset" type="button" hidden>やり直す</button>
@@ -82,11 +82,11 @@
 
     <section id="ranking-panel" class="page-panel" role="tabpanel" aria-labelledby="ranking-tab" tabindex="0" hidden>
       <header class="page-header">
-        <h1>ランキング</h1>
-        <p>メロ会話の最高点で並んでいます。</p>
+        <h1>順位</h1>
+        <p>診断の最高点で並んでいます。上位3人は、最高点を出したときの会話が見られます。</p>
       </header>
       <p id="ranking-me" class="ranking-me" hidden></p>
-      <ol id="ranking-list" class="ranking-list" aria-label="ランキング"></ol>
+      <ol id="ranking-list" class="ranking-list" aria-label="順位"></ol>
       <p id="ranking-status" class="status" role="status"></p>
       <button class="sub-button" id="ranking-refresh" type="button">更新する</button>
     </section>
@@ -94,7 +94,7 @@
     <section id="account-panel" class="page-panel" role="tabpanel" aria-labelledby="account-tab" tabindex="0">
       <header class="page-header">
         <h1>ようこそ</h1>
-        <p id="account-lead">はじめに、ユーザーネームと性別を登録してください。採点結果の保存とランキングに使います。</p>
+        <p id="account-lead">はじめに、ユーザーネームと性別を登録してください。採点結果の保存と順位に使います。</p>
       </header>
 
       <section id="profile" class="card" aria-labelledby="profile-heading" hidden>
@@ -112,7 +112,7 @@
         <div class="input-card">
           <input id="account-name" name="name" type="text" maxlength="20" autocomplete="nickname" required aria-describedby="account-name-note">
         </div>
-        <p class="note" id="account-name-note">1〜20文字。ランキングに表示されます。</p>
+        <p class="note" id="account-name-note">1〜20文字。順位に表示されます。</p>
         <fieldset class="gender-field">
           <legend class="field-label">性別</legend>
           <label><input type="radio" name="gender" value="male" required> 男</label>
@@ -120,7 +120,8 @@
           <label><input type="radio" name="gender" value="other"> その他</label>
           <label><input type="radio" name="gender" value="none"> 回答しない</label>
         </fieldset>
-        <p class="note">ランキングには現在の性別（「回答しない」は非表示）と、最高点を出したときの判定モードが表示されます。</p>
+        <p class="note">順位で上位3位に入ると、そのときの診断の会話（あなたの返信もふくむ）がほかの人にも公開されます。</p>
+        <p class="note">順位には現在の性別（「回答しない」は非表示）と、最高点を出したときの判定モードが表示されます。</p>
         <p id="account-status" class="status" role="status"></p>
         <div class="form-buttons">
           <button class="sub-button" id="account-cancel" type="button" hidden>やめる</button>
@@ -138,10 +139,10 @@
 
     <div class="bottom-nav">
       <div class="tabs" role="tablist" aria-label="機能">
-        <button id="convert-tab" type="button" role="tab" aria-selected="false" aria-controls="convert-panel" tabindex="-1">文章変換</button>
-        <button id="chat-tab" type="button" role="tab" aria-selected="false" aria-controls="chat-panel" tabindex="-1">メロ会話</button>
-        <button id="ranking-tab" type="button" role="tab" aria-selected="false" aria-controls="ranking-panel" tabindex="-1">ランキング</button>
-        <button id="account-tab" type="button" role="tab" aria-selected="true" aria-controls="account-panel">マイページ</button>
+        <button id="convert-tab" type="button" role="tab" aria-selected="false" aria-controls="convert-panel" tabindex="-1">変換</button>
+        <button id="chat-tab" type="button" role="tab" aria-selected="false" aria-controls="chat-panel" tabindex="-1">診断</button>
+        <button id="ranking-tab" type="button" role="tab" aria-selected="false" aria-controls="ranking-panel" tabindex="-1">順位</button>
+        <button id="account-tab" type="button" role="tab" aria-selected="true" aria-controls="account-panel">設定</button>
       </div>
     </div>
   </main>
