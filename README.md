@@ -25,16 +25,34 @@ LINEなどで、悪気はないのにそっけない文章を送ってしまう�
 3. スマートフォンのブラウザで共有されたURLを開きます。ホーム画面に追加すると、アプリのように使えます。
 
 ### ちがう場所の人とオンラインで使う（トンネル）
-自分のパソコンのサーバーを、Cloudflare Tunnel でインターネットに公開します。
+自分のパソコンのサーバーを、トンネルの道具でインターネットに公開します。Cloudflare Tunnel と ngrok の2つのやり方があります。
 
+**準備（どちらでも共通）**
 1. `backend/.env` に合い言葉を書きます（例：`ACCESS_CODE=おねつ2026`）。知らない人に Gemini の回数を使われないためです。
 2. いつもどおり `npm.cmd run dev` でサーバーを起動します。
-3. 初回だけ、別の PowerShell で `winget install --id Cloudflare.cloudflared` を実行して cloudflared を入れます。
-4. 別の PowerShell で `cloudflared tunnel --url http://localhost:3000` を実行します。
-5. 表示された `https://〜.trycloudflare.com` の住所と合い言葉を、みんなに伝えます。
-6. みんなは、その住所を開いて、合い言葉を入れて登録します。
 
-- サーバーと cloudflared の両方を動かしている間だけ使えます。住所は起動するたびに変わります。
+**やり方A：Cloudflare Tunnel（手軽。住所は毎回変わる）**
+1. 初回だけ、別の PowerShell で `winget install --id Cloudflare.cloudflared` を実行して cloudflared を入れます。
+2. 別の PowerShell で `cloudflared tunnel --url http://localhost:3000` を実行します。
+3. 表示された `https://〜.trycloudflare.com` の住所と合い言葉を、みんなに伝えます。
+
+**やり方B：ngrok（住所がずっと同じ。発表当日向け）**
+1. ngrok（ https://ngrok.com ）で無料のアカウントを作り、Microsoft Store から ngrok を入れます（3.31.0 以上が必要です。古いときは `ngrok update`）。
+2. ngrok の画面の「Your Authtoken」にあるコマンド（`ngrok config add-authtoken 〜`）を一度だけ実行します。トークンは人に見せないでください。
+3. ngrok の画面の「Domains」にある自分専用の住所を使って、別の PowerShell で `ngrok http 3000 --url=https://〇〇〇.ngrok-free.dev` を実行します。
+4. その住所と合い言葉を、みんなに伝えます。最初に英語の警告画面が出たら「Visit Site」を押してもらいます。
+
+**くらべると**
+
+| | Cloudflare Tunnel | ngrok |
+| --- | --- | --- |
+| 準備 | アカウント不要 | アカウントとトークンが必要 |
+| 住所 | 起動するたびに変わる | ずっと同じ |
+| 相手が開いたとき | すぐアプリが開く | 最初に警告画面が出る |
+| 気をつけること | 何度も作り直すと、しばらく作れなくなる | 無料プランは1か月に使える量に上限がある |
+
+**どちらでも**
+- サーバーとトンネルの両方を動かしている間だけ使えます。
 - 登録や順位のデータは、サーバーを動かしているパソコンに保存されます。
 
 ### ユーザー登録
@@ -129,7 +147,7 @@ GitHubでは、機能ごとにブランチを分けてプルリクエストで�
 - GitHub（ソースコード管理・共同開発）
 - Figma（UIデザイン）
 - Gemini API（文章変換・AIとの対話・採点）
-- Cloudflare Tunnel（オンラインでの公開）
+- Cloudflare Tunnel・ngrok（オンラインでの公開）
 - ChatGPT（開発支援・アイデア出し）
 - Claude Code（開発支援）
 - Visual Studio Code（コード編集）
