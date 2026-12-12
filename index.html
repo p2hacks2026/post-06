@@ -10,6 +10,7 @@
   <script src="script.js" defer></script>
   <script src="chat.js" defer></script>
   <script src="account.js" defer></script>
+  <script src="battle.js" defer></script>
 </head>
 <body>
   <main class="app onboarding">
@@ -91,6 +92,51 @@
       <button class="sub-button" id="ranking-refresh" type="button">更新する</button>
     </section>
 
+    <section id="battle-panel" class="page-panel" role="tabpanel" aria-labelledby="battle-tab" tabindex="0" hidden>
+      <header class="page-header">
+        <h1>対戦</h1>
+        <p>同じお題に、2人でメロい返信を送って点数で勝負します。制限時間は60秒です。</p>
+      </header>
+
+      <section id="battle-lobby" class="card" aria-label="部屋を作る・入る">
+        <button class="convert" id="battle-create" type="button">部屋を作る</button>
+        <p class="note battle-or">または、相手の部屋番号を入れて参加</p>
+        <form id="battle-join" class="battle-join">
+          <div class="input-card">
+            <label class="sr-only" for="battle-code">部屋番号</label>
+            <input id="battle-code" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4けたの番号" autocomplete="off" required>
+          </div>
+          <button class="sub-button" type="submit">参加する</button>
+        </form>
+      </section>
+
+      <section id="battle-room" aria-live="polite" hidden>
+        <p class="battle-code-line">部屋番号 <strong id="battle-room-code"></strong></p>
+        <p id="battle-message" class="battle-message"></p>
+        <div id="battle-topic-wrap" class="chat-history" hidden>
+          <div class="chat-ai battle-topic"><strong>お題</strong><p id="battle-topic"></p></div>
+        </div>
+        <p id="battle-timer" class="battle-timer" hidden></p>
+        <form id="battle-form" class="battle-form" hidden>
+          <div class="input-card">
+            <label class="sr-only" for="battle-reply">あなたの返信</label>
+            <textarea id="battle-reply" maxlength="200" rows="3" placeholder="メロい返信を入力（Enterで送信）" required></textarea>
+          </div>
+          <button class="convert" id="battle-send" type="submit">この返信で勝負</button>
+        </form>
+        <section id="battle-result" class="battle-result" hidden>
+          <p id="battle-verdict" class="battle-verdict"></p>
+          <p id="battle-summary"></p>
+          <div id="battle-players" class="battle-players"></div>
+        </section>
+        <div class="form-buttons">
+          <button class="sub-button" id="battle-leave" type="button">やめる</button>
+          <button class="convert" id="battle-again" type="button" hidden>もう一回（新しい部屋）</button>
+        </div>
+      </section>
+      <p id="battle-status" class="status" role="status"></p>
+    </section>
+
     <section id="account-panel" class="page-panel" role="tabpanel" aria-labelledby="account-tab" tabindex="0">
       <header class="page-header">
         <h1>ようこそ</h1>
@@ -142,6 +188,7 @@
         <button id="convert-tab" type="button" role="tab" aria-selected="false" aria-controls="convert-panel" tabindex="-1">変換</button>
         <button id="chat-tab" type="button" role="tab" aria-selected="false" aria-controls="chat-panel" tabindex="-1">診断</button>
         <button id="ranking-tab" type="button" role="tab" aria-selected="false" aria-controls="ranking-panel" tabindex="-1">順位</button>
+        <button id="battle-tab" type="button" role="tab" aria-selected="false" aria-controls="battle-panel" tabindex="-1">対戦</button>
         <button id="account-tab" type="button" role="tab" aria-selected="true" aria-controls="account-panel">設定</button>
       </div>
     </div>

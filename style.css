@@ -192,7 +192,7 @@ h2 { margin: 0; font-size: 1rem; }
 }
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 2px;
   padding: 4px;
   border-radius: var(--radius-pill);
@@ -406,6 +406,42 @@ input[type="text"]:focus { outline: none; }
   background: var(--surface);
   font-weight: 700;
 }
+
+/* 対戦 */
+.battle-or { margin: var(--space-md) 0 var(--space-xs); text-align: center; }
+.battle-join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-xs); align-items: center; }
+.battle-join .input-card { padding: var(--space-sm) var(--space-md); }
+.battle-join .sub-button { margin: 0; }
+#battle-code { font-size: 1.25rem; letter-spacing: .3em; text-align: center; }
+.battle-code-line { margin: 0; color: var(--muted); }
+.battle-code-line strong { color: var(--accent); font: 600 1.75rem/1 var(--font-latin); letter-spacing: .15em; }
+.battle-message { margin: var(--space-xs) 0 var(--space-md); font-weight: 700; }
+.battle-topic {
+  width: fit-content;
+  max-width: 90%;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+.battle-topic strong { color: var(--accent); font-size: .8125rem; }
+.battle-topic p { margin: 0; font-size: 1.05rem; }
+.battle-timer { margin: var(--space-sm) 0; color: var(--accent); font: 600 1.5rem/1 var(--font-latin); text-align: right; }
+.battle-timer[data-hurry] { color: var(--error); }
+.battle-form .convert { margin-top: var(--space-sm); }
+.battle-verdict { margin: var(--space-md) 0 var(--space-xs); color: var(--accent); font: 800 2rem/1.2 var(--font-title); text-align: center; }
+.battle-players { display: grid; gap: var(--space-sm); margin-top: var(--space-sm); }
+.battle-player {
+  padding: var(--space-md);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  overflow-wrap: anywhere;
+}
+.battle-player.is-winner { outline: 2px solid var(--accent); }
+.battle-player h3 { display: flex; justify-content: space-between; margin: 0 0 var(--space-xs); font-size: 1rem; }
+.battle-player h3 strong { color: var(--accent); font-size: 1.25rem; }
+.battle-player p { margin: var(--space-xs) 0 0; }
+.battle-player .battle-reply { font-weight: 700; }
 
 /* =========================================================
    ネタ機能：男で登録すると、アプリがボロい段ボールになる（女尊男卑）
