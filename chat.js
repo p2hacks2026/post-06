@@ -17,7 +17,9 @@
   const reset = document.querySelector('#chat-reset');
   const result = document.querySelector('#chat-result');
   const total = document.querySelector('#chat-total');
-  const breakdown = document.querySelector('#chat-breakdown');
+  const mode = document.querySelector('#chat-mode');
+  const zeroScore = document.querySelector('#chat-zero-score');
+  const zeroScoreList = zeroScore.querySelector('ul');
   const best = document.querySelector('#chat-best');
   const reason = document.querySelector('#chat-reason');
   const improvementHeading = document.querySelector('#chat-improvement-heading');
@@ -114,23 +116,21 @@
   function showScore(data) {
     const replies = history.filter((entry) => entry.role === 'user');
     const bestReply = replies[data?.bestReplyNumber - 1];
-    const fields = [
-      ['consideration', '気遣い', 30],
-      ['naturalness', '自然さ', 30],
-      ['melo', 'メロさ', 40],
-    ];
     if (!bestReply || !replies[data?.improvementReplyNumber - 1] ||
-        !Number.isInteger(data.total) || typeof data.reason !== 'string' ||
-        typeof data.improvement !== 'string' ||
-        !fields.every(([field]) => Number.isInteger(data.breakdown?.[field]))) {
+        !Number.isInteger(data.total) || data.total < 0 || data.total > 100 ||
+        typeof data.reason !== 'string' || typeof data.improvement !== 'string' ||
+        typeof data.mode !== 'string') {
       throw new Error('採点結果を読み取れませんでした。');
     }
     total.textContent = `${data.total} / 100点`;
-    breakdown.replaceChildren(...fields.map(([field, label, max]) => {
+    mode.textContent = data.mode;
+    const matches = data.zeroScoreReplies ?? [];
+    zeroScoreList.replaceChildren(...matches.map(({ replyNumber, text }) => {
       const item = document.createElement('li');
-      item.textContent = `${label} ${data.breakdown[field]} / ${max}点`;
+      item.textContent = `返信${replyNumber}「${text}」`;
       return item;
     }));
+    zeroScore.hidden = matches.length === 0;
     best.textContent = bestReply.text;
     reason.textContent = data.reason;
     improvementHeading.textContent = `改善例（${data.improvementReplyNumber}回目の返信）`;
@@ -206,8 +206,8 @@
   message.addEventListener('input', updateControls);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const text = message.value.trim();
-    if (activeRequest || !text || ![1, 3, 5].includes(history.length)) return;
+    const text = message.value;
+    if (activeRequest || !text.trim() || ![1, 3, 5].includes(history.length)) return;
     const entry = { role: 'user', text };
     if (history.length < 5) {
       request('turn', entry);
@@ -228,8 +228,9 @@
     historyList.replaceChildren();
     message.value = '';
     result.hidden = true;
-    breakdown.replaceChildren();
-    for (const field of [total, best, reason, improvement, savedNote]) field.textContent = '';
+    zeroScore.hidden = true;
+    zeroScoreList.replaceChildren();
+    for (const field of [total, mode, best, reason, improvement, savedNote]) field.textContent = '';
     improvementHeading.textContent = '改善例';
     showStatus('');
     updateControls();

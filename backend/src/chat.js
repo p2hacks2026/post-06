@@ -1,14 +1,45 @@
+import { randomInt } from "node:crypto";
 import { Router } from "express";
 import { buildPrompt } from "./prompt.js";
 import { describeError, requestInteraction, runWithModels } from "./gemini.js";
-import { findSavedScore, publicScore, saveScore } from "./store.js";
+import { findSavedScore, GENDERS, publicScore, saveScore } from "./store.js";
 import { userFromRequest } from "./users.js";
 
 const USER_LIMIT = 200;
 const AI_LIMIT = 300;
 const FEEDBACK_LIMIT = 300;
+const OPENING_TOPICS = [
+  "食べ物", "休日", "学校・仕事", "趣味", "音楽", "服装",
+  "日常の発見", "小さな成功", "軽い失敗や相談",
+];
+const OPENING_STYLES = ["質問", "ちょっとした報告", "軽いぼやき", "短い相談"];
+const remainingTopics = [];
 const MAX_SCORES = { consideration: 30, naturalness: 30, melo: 40 };
 const scoreFields = Object.keys(MAX_SCORES);
+const ZERO_SCORE_REPLIES = new Set(["あね", "へー", "おけ", "ふーん", "どうでもいい"]);
+
+function findZeroScoreReplies(history) {
+  return history.filter(({ role }) => role === "user")
+    .map(({ text }, index) => ({ replyNumber: index + 1, text }))
+    .filter(({ text }) => ZERO_SCORE_REPLIES.has(text.trim()));
+}
+const scorePolicies = {
+  male: {
+    mode: "激辛判定",
+    points: (baseScore) => Math.round(60 * (baseScore / 100) ** 4),
+    tone: "辛口の講評。返信の表現に対して率直で具体的に指摘し、良かった点も根拠を挙げて伝える。",
+  },
+  female: {
+    mode: "激甘判定",
+    points: (baseScore) => Math.round(80 + 20 * (baseScore / 100)),
+    tone: "甘口の講評。返信の良い表現を具体的に取り上げ、積極的に褒め、改善例も前向きに添える。",
+  },
+};
+const standardPolicy = {
+  mode: "通常判定",
+  points: (baseScore) => baseScore,
+  tone: "中立の講評。良かった表現と改善できる点を、落ち着いた調子で具体的に伝える。",
+};
 
 const integer = (minimum, maximum) => ({ type: "integer", minimum, maximum });
 const shortText = (maxLength) => ({ type: "string", minLength: 1, maxLength });
@@ -50,7 +81,13 @@ const oneLine = (text) => text.replace(/\s*[\r\n]+\s*/g, " ");
 
 // 会話の相手役（chat.md）に渡す履歴。AI が読みやすいように、1行に1発言の文章にする
 function formatForTurn(history) {
-  if (history.length === 0) return "（まだ会話はありません）";
+  if (history.length === 0) {
+    // 全カテゴリを一巡するまで、同じカテゴリを引かない。
+    if (remainingTopics.length === 0) remainingTopics.push(...OPENING_TOPICS);
+    const [topic] = remainingTopics.splice(randomInt(remainingTopics.length), 1);
+    const style = OPENING_STYLES[randomInt(OPENING_STYLES.length)];
+    return `開始設定（サーバー指定）\n話題カテゴリ：${topic}\n切り出し方：${style}\n\n（まだ会話はありません）`;
+  }
   return history
     .map(({ role, text }) => `${role === "user" ? "ユーザー" : "あなた（相手役）"}：${oneLine(text)}`)
     .join("\n");
@@ -82,7 +119,7 @@ function validateScore(result) {
   }
   const breakdown = Object.fromEntries(scoreFields.map((field) => [field, result[field]]));
   return {
-    total: Object.values(breakdown).reduce((sum, points) => sum + points, 0),
+    baseScore: Object.values(breakdown).reduce((sum, points) => sum + points, 0),
     breakdown,
     bestReplyNumber: result.bestReplyNumber,
     reason: result.reason.trim(),
@@ -91,7 +128,7 @@ function validateScore(result) {
   };
 }
 
-function chatHandler({ lengths, file, format, schema, generationConfig, timeoutMs, hedgeDelayMs, validate, failure, cached, onResult }) {
+function chatHandler({ lengths, file, format, schema, generationConfig, timeoutMs, hedgeDelayMs, validate, failure, scoring = false }) {
   return async (req, res) => {
     const history = readHistory(req.body?.history, lengths);
     if (!history) {
@@ -100,16 +137,22 @@ function chatHandler({ lengths, file, format, schema, generationConfig, timeoutM
     }
     try {
       // 前に同じ会話の結果があれば、AI を呼ばずにそれを返す
-      const saved = cached ? await cached(req, history) : null;
+      const user = scoring ? await userFromRequest(req) : null;
+      const scoreGender = GENDERS.includes(user?.gender) ? user.gender : null;
+      const policy = scorePolicies[scoreGender] ?? standardPolicy;
+      const saved = user && await findSavedScore(user.id, history);
       if (saved) {
-        res.json(saved);
+        res.json({ ...publicScore(saved), saved: true });
         return;
       }
+      const zeroScoreReplies = scoreGender === "male" ? findZeroScoreReplies(req.body.history) : [];
       const { systemInstruction, input } = await buildPrompt(format(history), file);
+      const instruction = scoring ?
+        `${systemInstruction}\n\n【サーバー指定の講評口調】\n${policy.tone}` : systemInstruction;
       const result = await runWithModels(
         async (model, signal) => validate(
           await requestInteraction(model, {
-            system_instruction: systemInstruction,
+            system_instruction: instruction,
             input,
             store: false,
             generation_config: generationConfig,
@@ -118,7 +161,23 @@ function chatHandler({ lengths, file, format, schema, generationConfig, timeoutM
         ),
         { hedgeDelayMs },
       );
-      res.json(onResult ? await onResult(req, history, result) : result);
+      if (!scoring) {
+        res.json(result);
+        return;
+      }
+      const finalScore = {
+        ...result,
+        total: zeroScoreReplies.length ? 0 : policy.points(result.baseScore),
+        mode: policy.mode,
+        scoreGender,
+        ...(zeroScoreReplies.length ? { zeroScoreReplies } : {}),
+      };
+      if (!user) {
+        res.json({ ...publicScore(finalScore), saved: false });
+        return;
+      }
+      const { score } = await saveScore(user.id, history, finalScore);
+      res.json({ ...publicScore(score), saved: true });
     } catch (error) {
       console.warn(`[chat] ${file} に失敗：${describeError(error)}`);
       res.status(502).json({ error: failure });
@@ -151,16 +210,5 @@ chatRouter.post("/score", chatHandler({
   hedgeDelayMs: 10_000,
   validate: validateScore,
   failure: "採点できませんでした。同じ会話で採点を再試行できます。",
-  // 登録済みのユーザーなら、採点結果を保存する（saved: true で画面に知らせる）
-  cached: async (req, history) => {
-    const user = await userFromRequest(req);
-    const score = user && (await findSavedScore(user.id, history));
-    return score ? { ...publicScore(score), saved: true } : null;
-  },
-  onResult: async (req, history, result) => {
-    const user = await userFromRequest(req);
-    if (!user) return { ...result, saved: false };
-    const { score } = await saveScore(user.id, history, result);
-    return { ...publicScore(score), saved: true };
-  },
+  scoring: true,
 }));
