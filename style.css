@@ -384,118 +384,117 @@ input[type="text"]:focus { outline: none; }
 }
 
 /* =========================================================
-   ネタ機能：男で登録すると、アプリがボロくなる（女尊男卑）
+   ネタ機能：男で登録すると、アプリがぼろ雑巾のように汚くなる（女尊男卑）
    account.js が <html data-gender="male"> を付けたときだけ効きます。
-   ボタンの大きさや文字の読みやすさは残して、見た目だけボロくしています。
+   ボタンの大きさや文字の読みやすさは残して、見た目だけ汚くしています。
    ========================================================= */
+:root {
+  --rag-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .22 0 0 0 0 .17 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --rag-grime: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .17 0 0 0 0 .12 0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
 .male-notice { display: none; }
 [data-gender="male"] .male-notice {
   display: block;
   margin-top: var(--space-xs);
-  padding: 2px 6px;
-  border: 1px dashed #8a7a62;
-  color: #6b5a40;
-  background: #e8dcc0;
+  padding: 3px 8px;
+  color: #2e2a22;
+  background: #b8ae98 var(--rag-noise);
   font-size: .75rem;
-  transform: rotate(-1deg);
+  font-weight: 700;
+  transform: rotate(-1.5deg);
+  clip-path: polygon(0 8%, 3% 0, 30% 6%, 55% 0, 80% 7%, 100% 0, 98% 60%, 100% 100%, 70% 92%, 40% 100%, 12% 93%, 0 100%);
 }
 [data-gender="male"] {
-  --text: #3b352c;
-  --muted: #776a56;
-  --accent: #5a4f40;
-  --pink: #5a4f40;
-  --pink-soft: #b5a78c;
-  --background: #c9bb9e;
-  --surface: #ddd2b8;
-  --white: #f1ead9;
-  --deboss: #a8987a;
-  --button-start: #6d6253;
-  --button-end: #6d6253;
+  --text: #26221c;
+  --muted: #4f473b;
+  --accent: #3a342a;
+  --pink: #3a342a;
+  --pink-soft: #6f6655;
+  --background: #857b69;
+  --surface: #a69c87;
+  --white: #d8cfbc;
+  --button-start: #4a4337;
+  --button-end: #4a4337;
   --shadow: none;
   --card-shadow: none;
-  --radius-card: 3px;
-  --radius-button: 2px;
-  --radius-pill: 3px;
+  --radius-card: 0;
+  --radius-button: 0;
+  --radius-pill: 0;
 }
-/* 段ボールのような地に、コーヒーのシミ */
-[data-gender="male"] body { background: #8f8063; }
+/* 使い古した布：布目＋しわ＋黒ずみ＋シミ */
+[data-gender="male"] body { background: #4a4337 var(--rag-noise); }
 [data-gender="male"] .app {
   background:
-    radial-gradient(circle at 82% 18%, #a8906a55 0 22px, #a8906a22 23px 30px, transparent 31px),
-    radial-gradient(circle at 15% 72%, #8a714d44 0 34px, transparent 35px),
-    repeating-linear-gradient(90deg, #c9bb9e 0 6px, #c4b597 6px 7px);
-  border: 2px solid #6d6253;
+    var(--rag-grime),
+    radial-gradient(ellipse 40px 28px at 80% 20%, #3d331f88, #3d331f33 70%, transparent 72%),
+    radial-gradient(ellipse 60px 40px at 18% 66%, #5a4a2a77, transparent 70%),
+    radial-gradient(ellipse 30px 50px at 60% 88%, #2b241899, transparent 70%),
+    repeating-linear-gradient(28deg, transparent 0 34px, #ffffff14 36px, #00000024 40px, transparent 44px),
+    repeating-linear-gradient(-62deg, transparent 0 52px, #0000001f 55px, #ffffff10 58px, transparent 62px),
+    var(--rag-noise),
+    repeating-linear-gradient(0deg, #0000000f 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, #0000000f 0 1px, transparent 1px 3px),
+    #857b69;
 }
-[data-gender="male"] .app::after { background: #b5a78c; height: 40px; border-radius: 0; transform: rotate(-2deg); }
-/* タイトルは手書きの貼り紙ふう。ちょっと傾いて、色あせている */
+[data-gender="male"] .app::after { display: none; }
+/* タイトルはにじんで、汚れている */
 [data-gender="male"] .intro h1 {
   display: inline-block;
-  color: #4a4236;
+  color: #3a342a;
   font: 900 clamp(2.2rem, 9vw, 2.8rem)/1.1 'Yu Gothic', 'Hiragino Sans', sans-serif;
-  text-shadow: none;
-  opacity: .8;
+  text-shadow: 2px 2px 3px #00000066, -1px 0 4px #3a342a;
+  opacity: .75;
   transform: rotate(-3deg);
 }
 [data-gender="male"] .intro h1::after {
   content: '（男性用）';
   margin-left: 4px;
   font-size: .8rem;
-  font-weight: 700;
   vertical-align: middle;
 }
-[data-gender="male"] .brand-sub { letter-spacing: .05em; font-family: monospace; }
-/* 入力欄やカードは、セロハンテープでとめた紙 */
+[data-gender="male"] .brand-sub { letter-spacing: .05em; font-family: monospace; color: #3a342a; }
+[data-gender="male"] .intro p { color: #2e2a22; }
+/* カード類は、ほつれた布きれ（ふちがギザギザ、黒ずみつき） */
 [data-gender="male"] .input-card,
 [data-gender="male"] .card,
-[data-gender="male"] .chat-result {
-  position: relative;
-  border: 1px dashed #8a7a62;
-  background: #ece3cd;
-  transform: rotate(-.6deg);
-}
-[data-gender="male"] .input-card::before,
-[data-gender="male"] .card::before,
-[data-gender="male"] .chat-result::before {
-  content: '';
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  width: 70px;
-  height: 18px;
-  background: #f5efcf99;
-  border: 1px solid #d9cf9f;
-  transform: translateX(-50%) rotate(4deg);
-}
-/* ボタンは角ばってガタガタ、ひびのような線つき */
-[data-gender="male"] .convert {
-  background: #6d6253;
-  border: 2px solid #3b352c;
-  letter-spacing: 0;
-  transform: rotate(1deg);
-  box-shadow: 3px 3px 0 #3b352c;
-}
-[data-gender="male"] .convert:disabled { background: #b5a78c; box-shadow: none; }
-[data-gender="male"] .sub-button { border: 2px solid #6d6253; background: #ece3cd; transform: rotate(-1deg); }
-/* 候補・ランキング・記録は、ずれて並ぶ */
+[data-gender="male"] .chat-result,
 [data-gender="male"] .candidate,
 [data-gender="male"] .ranking-list li,
-[data-gender="male"] .score-list details { border: 1px solid #8a7a62; background: #ece3cd; }
+[data-gender="male"] .score-list details,
+[data-gender="male"] .chat-history li {
+  border: 0;
+  background: radial-gradient(ellipse at 85% 80%, #5a4a2a44, transparent 55%), var(--rag-noise), #b3a991;
+  clip-path: polygon(0 4%, 6% 0, 18% 3%, 33% 0, 47% 4%, 62% 0, 78% 3%, 92% 0, 100% 5%, 98% 30%, 100% 55%, 97% 78%, 100% 96%, 88% 100%, 72% 96%, 55% 100%, 38% 97%, 22% 100%, 8% 96%, 0 100%, 2% 70%, 0 45%, 3% 22%);
+  box-shadow: none;
+}
+[data-gender="male"] .input-card { transform: rotate(-.6deg); }
+[data-gender="male"] .chat-history .chat-user { background: var(--rag-noise), #9d927b; }
+/* ボタンは汚れた黒っぽい布 */
+[data-gender="male"] .convert {
+  background: var(--rag-noise), #4a4337;
+  color: #d8cfbc;
+  letter-spacing: 0;
+  transform: rotate(1deg);
+  clip-path: polygon(0 10%, 8% 0, 50% 6%, 92% 0, 100% 12%, 97% 90%, 100% 100%, 50% 94%, 6% 100%, 2% 88%);
+}
+[data-gender="male"] .convert:disabled { background: var(--rag-noise), #7a7060; color: #b3a991; }
+[data-gender="male"] .sub-button { border: 0; background: var(--rag-noise), #b3a991; transform: rotate(-1deg); }
+/* 並びもガタガタ */
 [data-gender="male"] .candidate:nth-child(odd),
-[data-gender="male"] .ranking-list li:nth-child(odd) { transform: rotate(.8deg) translateX(3px); }
+[data-gender="male"] .ranking-list li:nth-child(odd) { transform: rotate(.9deg) translateX(3px); }
 [data-gender="male"] .candidate:nth-child(even),
-[data-gender="male"] .ranking-list li:nth-child(even) { transform: rotate(-.7deg) translateX(-2px); }
-[data-gender="male"] .section-label { font-family: monospace; letter-spacing: .1em; }
-/* 下のタブは、ガタついた木の札 */
-[data-gender="male"] .bottom-nav { background: #9c8d70; border-top: 3px double #5a4f40; }
-[data-gender="male"] .tabs { background: #b5a78c; border: 1px solid #6d6253; }
+[data-gender="male"] .ranking-list li:nth-child(even) { transform: rotate(-.8deg) translateX(-3px); }
+[data-gender="male"] .candidate button:hover { background: #00000014; }
+[data-gender="male"] .section-label { font-family: monospace; letter-spacing: .1em; color: #2e2a22; border-color: #4f473b; }
+[data-gender="male"] .status, [data-gender="male"] .count, [data-gender="male"] .note { color: #2e2a22; }
+/* 下のタブも汚れた布 */
+[data-gender="male"] .bottom-nav { background: var(--rag-noise), #6f6655; border-top: 0; }
+[data-gender="male"] .tabs { background: var(--rag-noise), #9d927b; }
 [data-gender="male"] .tabs button:nth-child(2) { transform: rotate(2deg); }
 [data-gender="male"] .tabs button:nth-child(4) { transform: rotate(-2deg); }
-[data-gender="male"] .tabs [aria-selected="true"] { background: #5a4f40; }
-/* メロ会話の吹き出しも紙きれに */
-[data-gender="male"] .chat-history li { border: 1px solid #8a7a62; background: #ece3cd; }
-[data-gender="male"] .chat-history .chat-user { background: #d4c6a6; }
+[data-gender="male"] .tabs [aria-selected="true"] { background: var(--rag-noise), #3a342a; color: #d8cfbc; }
 [data-gender="male"] .chat-header,
-[data-gender="male"] .chat-composer { background: #d4c6a6; border-color: #8a7a62; }
+[data-gender="male"] .chat-composer { background: var(--rag-noise), #9d927b; border-color: #4f473b; }
 
 @media (max-width: 480px) {
   body { padding: env(safe-area-inset-top) 0 0; }
