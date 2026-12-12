@@ -19,10 +19,14 @@ export const THINKING_LEVEL = process.env.GEMINI_THINKING_LEVEL || "low";
 
 // 返事が遅いとき、次のモデルにも同時に頼み始めるまでの時間（ミリ秒）。
 // 先に返ってきたほうを使い、残りは取り消します。
-const HEDGE_DELAY_MS = 4_000;
+// 混んでいるときに早く頼みすぎると、1回の変換で Gemini を何回も呼んで回数（無料枠）をすぐ使い切るので、長めに待つ
+const HEDGE_DELAY_MS = 8_000;
+
+// 同時に返事を待つモデルは2つまで（混んでいるときに3つ全部へ頼んで、回数を3倍使わないように）
+const MAX_PARALLEL = 2;
 
 // 1つのモデルを待つ時間の上限（ミリ秒）。これを過ぎたら諦めて次のモデルへ
-const TIMEOUT_MS = 12_000;
+const TIMEOUT_MS = 20_000;
 
 // この HTTP ステータスのときは「混雑・一時的なエラー」とみなして次のモデルを試す
 const RETRYABLE_STATUS = new Set([404, 408, 429, 500, 502, 503, 504]);
@@ -81,8 +85,8 @@ export async function convertToMelo(text) {
 /**
  * MODELS の順にモデルへ頼み、いちばん先に成功した結果を返します（変換・メロ会話・採点で共通）。
  *
- * 1つ目のモデルに頼み、HEDGE_DELAY_MS たっても返事がなければ次のモデルにも同時に頼みます。
- * 失敗したときも、すぐ次のモデルに頼みます。
+ * 1つ目のモデルに頼み、HEDGE_DELAY_MS たっても返事がなければ次のモデルにも同時に頼みます
+ * （同時に待つのは MAX_PARALLEL 個まで）。失敗したときも、すぐ次のモデルに頼みます。
  *
  * @template T
  * @param {(model: string, signal: AbortSignal) => Promise<T>} generate 1つのモデルに頼む処理
@@ -145,7 +149,8 @@ export function runWithModels(generate, { hedgeDelayMs = HEDGE_DELAY_MS } = {}) 
         },
       );
 
-      // 返事が遅ければ、次のモデルにも頼み始める
+      // 返事が遅ければ、次のモデルにも頼み始める（同時に待つのは MAX_PARALLEL 個まで）
+      if (running >= MAX_PARALLEL) return;
       hedgeTimer = setTimeout(() => {
         if (nextIndex < MODELS.length) {
           console.warn(`[gemini] ${model} の返事が遅いので、${MODELS[nextIndex]} にも頼みます`);
