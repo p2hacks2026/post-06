@@ -52,6 +52,10 @@ function getStatus(err) {
  */
 export async function convertToMelo(text) {
   const prompt = await buildPrompt(text);
+  return runWithModels((model, signal) => convertWithModel(model, prompt, signal));
+}
+
+export function runWithModels(generate) {
   const startedAt = Date.now();
   const seconds = () => ((Date.now() - startedAt) / 1000).toFixed(1);
 
@@ -84,7 +88,7 @@ export async function convertToMelo(text) {
       controllers.push(controller);
       running++;
 
-      convertWithModel(model, prompt, controller.signal).then(
+      generate(model, controller.signal).then(
         (candidates) => {
           running--;
           if (finished) return;
@@ -101,7 +105,7 @@ export async function convertToMelo(text) {
             finish(() => reject(err));
             return;
           }
-          const reason = status ?? (err instanceof Error ? `${err.name}: ${err.message}` : String(err));
+          const reason = status ?? "通信・応答エラー";
           const next = nextIndex < MODELS.length ? "。次のモデルを試します" : "";
           console.warn(`[gemini] ${model} が失敗（${reason}、${seconds()}秒）${next}`);
           startNext();
@@ -121,48 +125,48 @@ export async function convertToMelo(text) {
   });
 }
 
-async function convertWithModel(model, { systemInstruction, input }, cancelSignal) {
+export async function requestInteraction(model, params, cancelSignal) {
   const interaction = await getClient().interactions.create(
+    { model, ...params },
     {
-      model,
-      system_instruction: systemInstruction,
-      input,
-      generation_config: {
-        temperature: 1.0, // 高めにすると表現のバリエーションが増えます
-        thinking_level: "low", // 考えすぎないようにして、返事を速くします
-      },
-      // 「candidates に文字列を3つ入れた JSON」で返すように指定します
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: {
-          type: "object",
-          properties: {
-            candidates: {
-              type: "array",
-              items: { type: "string" },
-              minItems: CANDIDATE_COUNT,
-              maxItems: CANDIDATE_COUNT,
-            },
-          },
-          required: ["candidates"],
-        },
-      },
-    },
-    {
-      // 同じモデルでのやり直しはしない（遅くなるだけなので、すぐ次のモデルへ）
       retries: { strategy: "none" },
-      // 「取り消し」と「時間切れ」のどちらかが起きたら止める
       signal: AbortSignal.any([cancelSignal, AbortSignal.timeout(TIMEOUT_MS)]),
     },
   );
-
-  const outputText = interaction.output_text;
-  if (!outputText) {
+  if (!interaction.output_text) {
     throw new Error("Gemini から空の返事が返ってきました");
   }
+  return JSON.parse(interaction.output_text);
+}
 
-  const candidates = JSON.parse(outputText)?.candidates;
+async function convertWithModel(model, { systemInstruction, input }, cancelSignal) {
+  const result = await requestInteraction(model, {
+    system_instruction: systemInstruction,
+    input,
+    generation_config: {
+      temperature: 1.0, // 高めにすると表現のバリエーションが増えます
+      thinking_level: "low", // 考えすぎないようにして、返事を速くします
+    },
+    // 「candidates に文字列を3つ入れた JSON」で返すように指定します
+    response_format: {
+      type: "text",
+      mime_type: "application/json",
+      schema: {
+        type: "object",
+        properties: {
+          candidates: {
+            type: "array",
+            items: { type: "string" },
+            minItems: CANDIDATE_COUNT,
+            maxItems: CANDIDATE_COUNT,
+          },
+        },
+        required: ["candidates"],
+      },
+    },
+  }, cancelSignal);
+
+  const candidates = result?.candidates;
   if (!Array.isArray(candidates)) {
     throw new Error("Gemini の返事に candidates がありません");
   }
