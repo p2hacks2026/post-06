@@ -384,6 +384,126 @@ input[type="text"]:focus { outline: none; }
   font-weight: 700;
 }
 
+/* =========================================================
+   ネタ機能：男で登録すると、アプリがボロい段ボールになる（女尊男卑）
+   account.js が <html data-gender="male"> を付けたときだけ効きます。
+   ボタンの大きさや文字の読みやすさは残して、見た目だけ汚くしています。
+   ========================================================= */
+:root {
+  --rag-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .22 0 0 0 0 .17 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* 段ボールの断面のような細い波（縦じま） */
+  --box-flute: repeating-linear-gradient(90deg, #00000012 0 2px, #ffffff0d 2px 5px, #00000008 5px 9px);
+
+}
+.male-notice { display: none; }
+/* お知らせは、ガムテープに走り書き */
+[data-gender="male"] .male-notice {
+  display: block;
+  width: fit-content;
+  margin-top: var(--space-xs);
+  padding: 4px 12px;
+  color: #2b2116;
+  background: var(--rag-noise), linear-gradient(180deg, #c9a46a, #b89155);
+  font-size: .75rem;
+  font-weight: 700;
+  transform: rotate(-2deg);
+  clip-path: polygon(2% 0, 98% 4%, 100% 30%, 97% 60%, 100% 100%, 3% 96%, 0 65%, 3% 35%);
+}
+[data-gender="male"] {
+  --text: #2b2116;
+  --muted: #4d3c27;
+  --accent: #3b2c1b;
+  --pink: #3b2c1b;
+  --pink-soft: #8a6a42;
+  --background: #a98457;
+  --surface: #c4a274;
+  --white: #e8d6b4;
+  --button-start: #3b2c1b;
+  --button-end: #3b2c1b;
+  --shadow: none;
+  --card-shadow: none;
+  --radius-card: 0;
+  --radius-button: 0;
+  --radius-pill: 0;
+}
+/* 地は、くたびれた段ボール（シミや黒ずみはなし） */
+[data-gender="male"] body { background: var(--rag-noise), #5e4527; }
+[data-gender="male"] .app {
+  background:
+    linear-gradient(176deg, transparent 0 38%, #00000026 38.3%, #ffffff1f 38.8%, transparent 39.3%),
+    linear-gradient(94deg, transparent 0 70%, #0000001f 70.2%, #ffffff17 70.6%, transparent 71%),
+    var(--rag-noise),
+    var(--box-flute),
+    #a98457;
+  outline: 3px solid #5e4527;
+}
+[data-gender="male"] .app::after { display: none; }
+/* タイトルは、段ボールにマジックで書いたみたいに */
+[data-gender="male"] .intro h1 {
+  display: inline-block;
+  color: #2b2116;
+  font: 900 clamp(2.2rem, 9vw, 2.8rem)/1.1 'Yu Gothic', 'Hiragino Sans', sans-serif;
+  text-shadow: 1px 1px 2px #2b211699, -1px 0 3px #2b211666;
+  opacity: .8;
+  transform: rotate(-3deg);
+}
+[data-gender="male"] .brand-sub { letter-spacing: .05em; font-family: monospace; color: #3b2c1b; }
+[data-gender="male"] .intro p { color: #2b2116; }
+/* カード類は、ちぎった段ボールの切れはし（ふちがギザギザ） */
+[data-gender="male"] .input-card,
+[data-gender="male"] .card,
+[data-gender="male"] .chat-result,
+[data-gender="male"] .candidate,
+[data-gender="male"] .ranking-list li,
+[data-gender="male"] .score-list details,
+[data-gender="male"] .chat-history li {
+  border: 0;
+  background:
+    var(--rag-noise), var(--box-flute), #c4a274;
+  clip-path: polygon(0 4%, 6% 0, 18% 3%, 33% 0, 47% 4%, 62% 0, 78% 3%, 92% 0, 100% 5%, 98% 30%, 100% 55%, 97% 78%, 100% 96%, 88% 100%, 72% 96%, 55% 100%, 38% 97%, 22% 100%, 8% 96%, 0 100%, 2% 70%, 0 45%, 3% 22%);
+  box-shadow: none;
+}
+/* 入力欄はガムテープでとめてある */
+[data-gender="male"] .input-card { position: relative; transform: rotate(-.6deg); clip-path: none; }
+[data-gender="male"] .input-card::before,
+[data-gender="male"] .input-card::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  width: 64px;
+  height: 20px;
+  background: var(--rag-noise), linear-gradient(180deg, #c9a46acc, #b89155cc);
+}
+[data-gender="male"] .input-card::before { left: -12px; transform: rotate(-30deg); }
+[data-gender="male"] .input-card::after { right: -12px; transform: rotate(28deg); }
+[data-gender="male"] .chat-history .chat-user { background: var(--rag-noise), var(--box-flute), #b08d5f; }
+/* ボタンは黒マジックで塗りつぶした段ボール */
+[data-gender="male"] .convert {
+  background: var(--rag-noise), var(--box-flute), #3b2c1b;
+  color: #e8d6b4;
+  letter-spacing: 0;
+  transform: rotate(1deg);
+  clip-path: polygon(0 10%, 8% 0, 50% 6%, 92% 0, 100% 12%, 97% 90%, 100% 100%, 50% 94%, 6% 100%, 2% 88%);
+}
+[data-gender="male"] .convert:disabled { background: var(--rag-noise), #8a6a42; color: #d9c39c; }
+[data-gender="male"] .sub-button { border: 0; background: var(--rag-noise), var(--box-flute), #c4a274; transform: rotate(-1deg); }
+/* 並びもガタガタ */
+[data-gender="male"] .candidate:nth-child(odd),
+[data-gender="male"] .ranking-list li:nth-child(odd) { transform: rotate(.9deg) translateX(3px); }
+[data-gender="male"] .candidate:nth-child(even),
+[data-gender="male"] .ranking-list li:nth-child(even) { transform: rotate(-.8deg) translateX(-3px); }
+[data-gender="male"] .candidate button:hover { background: #00000014; }
+[data-gender="male"] .section-label { font-family: monospace; letter-spacing: .1em; color: #2b2116; border-color: #4d3c27; }
+[data-gender="male"] .status, [data-gender="male"] .count, [data-gender="male"] .note { color: #2b2116; }
+/* 下のタブも段ボール */
+[data-gender="male"] .bottom-nav { background: var(--rag-noise), var(--box-flute), #8a6a42; border-top: 0; }
+[data-gender="male"] .tabs { background: var(--rag-noise), var(--box-flute), #b08d5f; }
+[data-gender="male"] .tabs button:nth-child(2) { transform: rotate(2deg); }
+[data-gender="male"] .tabs button:nth-child(4) { transform: rotate(-2deg); }
+[data-gender="male"] .tabs [aria-selected="true"] { background: var(--rag-noise), #3b2c1b; color: #e8d6b4; }
+[data-gender="male"] .chat-header,
+[data-gender="male"] .chat-composer { background: var(--rag-noise), var(--box-flute), #b08d5f; border-color: #4d3c27; }
+
 @media (max-width: 480px) {
   body { padding: env(safe-area-inset-top) 0 0; }
   .app { width: 100%; max-height: none; border-radius: 0; }
