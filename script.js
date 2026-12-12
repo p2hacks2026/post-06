@@ -166,3 +166,70 @@ form.addEventListener('submit', async (event) => {
 });
 
 updateForm();
+// Safariではキーボードが出てもレイアウトビューポートが縮まない。
+(() => {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+
+  const root = document.documentElement;
+  const touch = window.matchMedia('(pointer: coarse) and (hover: none)');
+  let layoutWidth;
+  let orientation;
+  let restingHeight = 0;
+  let keyboardOpen = false;
+  let frame = 0;
+
+  function syncViewport() {
+    frame = 0;
+    const wasOpen = keyboardOpen;
+    const unzoomed = Math.abs(viewport.scale - 1) < 0.001;
+    if (unzoomed) {
+      root.style.setProperty('--visible-height', `${viewport.height}px`);
+
+      // 画面回転などで幅が変わったら、以前の高さを比較に使わない。
+      const width = root.clientWidth;
+      const angle = window.screen.orientation?.angle ?? window.orientation;
+      if (layoutWidth !== width || orientation !== angle) {
+        layoutWidth = width;
+        orientation = angle;
+        restingHeight = root.clientHeight;
+        keyboardOpen = false;
+      }
+      restingHeight = Math.max(restingHeight, viewport.height);
+      const editing = document.activeElement?.matches(
+        'textarea:enabled:not([readonly]), input:is([type="text"], [type="password"]):enabled:not([readonly])',
+      );
+      // ブラウザのバーの開閉より大きな縮みを検出する。閉じたかどうかは
+      // フォーカスではなく高さで判定する（iOSではフォーカスが残ることがある）。
+      const heightLoss = restingHeight - viewport.height;
+      const keyboardThreshold = Math.max(120, restingHeight * 0.18);
+      keyboardOpen = touch.matches && (keyboardOpen || editing) && heightLoss >= keyboardThreshold;
+    } else {
+      root.style.removeProperty('--visible-height');
+      keyboardOpen = false;
+    }
+
+    root.toggleAttribute('data-keyboard-open', keyboardOpen);
+    if (keyboardOpen) {
+      root.style.setProperty('--visible-top', `${viewport.pageTop}px`);
+      if (!wasOpen && document.activeElement === message) {
+        form.parentElement.scrollTop = 0;
+      }
+    } else {
+      root.style.removeProperty('--visible-top');
+    }
+  }
+
+  function scheduleSync() {
+    if (!frame) frame = requestAnimationFrame(syncViewport);
+  }
+
+  viewport.addEventListener('resize', scheduleSync);
+  viewport.addEventListener('scroll', scheduleSync);
+  touch.addEventListener('change', scheduleSync);
+  window.addEventListener('resize', scheduleSync);
+  window.addEventListener('pageshow', scheduleSync);
+  document.addEventListener('focusin', scheduleSync);
+  document.addEventListener('focusout', scheduleSync);
+  syncViewport();
+})();
