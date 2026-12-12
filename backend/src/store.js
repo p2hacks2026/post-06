@@ -113,8 +113,8 @@ export async function findSavedScore(userId, history) {
 }
 
 /** 画面に返す採点結果（内部用の項目を除く） */
-export const publicScore = ({ id, total, breakdown, bestReplyNumber, reason, improvementReplyNumber, improvement, history, createdAt }) =>
-  ({ id, total, breakdown, bestReplyNumber, reason, improvementReplyNumber, improvement, history, createdAt });
+export const publicScore = ({ id, total, mode = "旧方式", zeroScoreReplies, bestReplyNumber, reason, improvementReplyNumber, improvement, history, createdAt }) =>
+  ({ id, total, mode, zeroScoreReplies, bestReplyNumber, reason, improvementReplyNumber, improvement, history, createdAt });
 
 /** ある人の採点結果を、新しい順に返します。 */
 export async function listScores(userId, limit = 50) {
@@ -126,7 +126,7 @@ export async function listScores(userId, limit = 50) {
 
 /**
  * ランキング：1人につき最高点1つで並べます。同点なら、先にその点を出した人が上です。
- * @returns {Promise<Array<{ rank: number, userId: string, name: string, best: number, plays: number }>>}
+ * @returns {Promise<Array<{ rank: number, userId: string, name: string, best: number, mode: string, plays: number }>>}
  */
 export async function ranking() {
   const users = new Map((await load("users.json")).map((u) => [u.id, u]));
@@ -138,11 +138,12 @@ export async function ranking() {
     if (s.total > entry.best || (s.total === entry.best && s.createdAt < entry.bestAt)) {
       entry.best = s.total;
       entry.bestAt = s.createdAt;
+      entry.mode = s.mode ?? "旧方式";
     }
     byUser.set(s.userId, entry);
   }
   const rows = [...byUser]
-    .map(([userId, e]) => ({ userId, name: users.get(userId).name, best: e.best, bestAt: e.bestAt, plays: e.plays }))
+    .map(([userId, e]) => ({ userId, name: users.get(userId).name, best: e.best, mode: e.mode, bestAt: e.bestAt, plays: e.plays }))
     .sort((a, b) => b.best - a.best || a.bestAt.localeCompare(b.bestAt));
   // 同点は同じ順位にする（例：1位, 2位, 2位, 4位）
   let rank = 0;

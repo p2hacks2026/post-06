@@ -48,9 +48,14 @@
         <section id="chat-result" class="chat-result" aria-labelledby="chat-result-heading" hidden>
           <h2 id="chat-result-heading">採点結果</h2>
           <p id="chat-total" class="chat-total"></p>
+          <p id="chat-mode"></p>
+          <div id="chat-zero-score" hidden>
+            <p>0点の理由（強制0点ルールに該当した返信）</p>
+            <ul class="zero-score-replies"></ul>
+          </div>
           <p>この点数はこのアプリ独自の評価です。</p>
           <p id="chat-saved" class="note"></p>
-          <ul id="chat-breakdown"></ul>
+          <p class="note">相手への気遣い、会話の流れに合う自然さ、心を動かすメロさを評価しています。</p>
           <h3>良かった返信</h3>
           <blockquote id="chat-best"></blockquote>
           <p id="chat-reason"></p>
@@ -112,7 +117,7 @@
           <label><input type="radio" name="gender" value="other"> その他</label>
           <label><input type="radio" name="gender" value="none"> 回答しない</label>
         </fieldset>
-        <p class="note">性別はほかの人には表示されません。</p>
+        <p class="note">ランキングには、最高点を出したときの判定モードが表示されます。</p>
         <p id="account-status" class="status" role="status"></p>
         <div class="form-buttons">
           <button class="sub-button" id="account-cancel" type="button" hidden>やめる</button>

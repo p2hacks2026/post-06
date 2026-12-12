@@ -269,6 +269,7 @@ h2 { margin: 0; font-size: 1rem; }
 .chat-result h3 { margin-bottom: var(--space-xs); font-size: 1rem; }
 .chat-result p, .chat-result blockquote { margin: var(--space-xs) 0; }
 .chat-total { color: var(--accent); font-size: 1.5rem; font-weight: 700; }
+.zero-score-replies li { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-reset { padding-inline: var(--space-md); color: var(--accent); }
 
 /* ランキング・マイページ */
