@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { Router } from "express";
 import { buildPrompt } from "./prompt.js";
 import { describeError, requestInteraction, runWithModels } from "./gemini.js";
+import { diagnoseReply } from "./reply-diagnosis.js";
 import { findSavedScore, GENDERS, publicScore, saveScore } from "./store.js";
 import { userFromRequest } from "./users.js";
 
@@ -164,6 +165,10 @@ function validateScore(result) {
   };
 }
 
+function scoreResponse(score, saved) {
+  return { ...publicScore(score), saved, diagnosis: diagnoseReply(score.total) };
+}
+
 function chatHandler({ lengths, file, format, schema, generationConfig, timeoutMs, hedgeDelayMs, validate, failure, scoring = false }) {
   return async (req, res) => {
     const history = readHistory(req.body?.history, lengths);
@@ -178,7 +183,7 @@ function chatHandler({ lengths, file, format, schema, generationConfig, timeoutM
       const policy = scorePolicies[scoreGender] ?? standardPolicy;
       const saved = user && await findSavedScore(user.id, history);
       if (saved) {
-        res.json({ ...publicScore(saved), saved: true });
+        res.json(scoreResponse(saved, true));
         return;
       }
       const zeroScoreReplies = scoreGender === "male" ? findZeroScoreReplies(req.body.history) : [];
@@ -222,11 +227,11 @@ function chatHandler({ lengths, file, format, schema, generationConfig, timeoutM
         ...(zeroScoreReplies.length ? { zeroScoreReplies } : {}),
       };
       if (!user) {
-        res.json({ ...publicScore(finalScore), saved: false });
+        res.json(scoreResponse(finalScore, false));
         return;
       }
       const { score } = await saveScore(user.id, history, finalScore);
-      res.json({ ...publicScore(score), saved: true });
+      res.json(scoreResponse(score, true));
     } catch (error) {
       console.warn(`[chat] ${file} に失敗：${describeError(error)}`);
       res.status(502).json({ error: failure });
