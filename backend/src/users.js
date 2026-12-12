@@ -4,7 +4,7 @@
 //   GET   /api/me             自分の情報（ヘッダー Authorization: Bearer <token> が必要）
 //   PATCH /api/me             { name?, gender? } で変更
 //   GET   /api/me/scores      自分の採点結果（新しい順）
-//   GET   /api/ranking        ランキング（1人1つ、最高点の順）
+//   GET   /api/ranking        ランキング（1人1つ、最高点の順。性別つき、「回答しない」の人は性別なし）
 //
 // token は登録したときに1回だけ返します。画面はこれをブラウザ（localStorage）に保存して、
 // 以後のリクエストに付けて送ります。パスワードの代わりなので、他人に見せないでください。
@@ -101,7 +101,12 @@ usersRouter.get("/ranking", handle(async (req, res) => {
   const rows = await ranking();
   // 自分の順位は、上位に入っていなくても返す
   const mine = me ? rows.find((r) => r.userId === me.id) ?? null : null;
-  const strip = ({ userId, ...row }) => ({ ...row, isMe: Boolean(me && userId === me.id) });
+  // 「回答しない」の人は、性別を返さない
+  const strip = ({ userId, gender, ...row }) => ({
+    ...row,
+    ...(gender === "none" ? {} : { gender }),
+    isMe: Boolean(me && userId === me.id),
+  });
   res.json({
     ranking: rows.slice(0, RANKING_LIMIT).map(strip),
     me: mine && strip(mine),

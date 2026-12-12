@@ -347,6 +347,17 @@ input[type="text"]:focus { outline: none; }
 .ranking-list li:nth-child(-n + 3) .rank { color: var(--pink); font-size: 1.1rem; }
 .ranking-list .rank { font-weight: 900; color: var(--muted); }
 .ranking-list .rank-name { overflow-wrap: anywhere; }
+.rank-gender {
+  display: inline-block;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-pill);
+  font-size: .75rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.rank-gender.gender-female { color: var(--white); background: var(--pink); }
+.rank-gender.gender-male { color: var(--muted); background: #eee5e8; }
+.rank-gender.gender-other { color: var(--accent); background: var(--pink-soft); }
 .ranking-list strong { color: var(--accent); }
 .ranking-list .is-me { outline: 2px solid var(--accent); }
 .ranking-me {

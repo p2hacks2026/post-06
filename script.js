@@ -50,12 +50,47 @@ function showStatus(text, error = false) {
   status.toggleAttribute('data-error', error);
 }
 
-async function copyCandidate(text) {
+// クリップボードにコピーする。
+// navigator.clipboard は https か localhost でしか使えないので（スマホから http://192.168.〜 で開いたときなど）、
+// 使えないときは、見えない入力欄に入れて選んでコピーする昔ながらの方法を使う。
+async function writeClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // 下の方法でもう一度ためす
+    }
+  }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.top = '0';
+  area.style.opacity = '0';
+  document.body.append(area);
+  area.select();
+  area.setSelectionRange(0, text.length); // iPhone 用
+  let copied = false;
   try {
-    await navigator.clipboard.writeText(text);
-    showStatus('候補をコピーしました。');
+    copied = document.execCommand('copy');
   } catch {
-    showStatus('コピーできませんでした。ブラウザーのクリップボード設定を確認してください。', true);
+    copied = false;
+  }
+  area.remove();
+  return copied;
+}
+
+async function copyCandidate(text) {
+  if (await writeClipboard(text)) {
+    showStatus('候補をコピーしました。');
+  } else {
+    // それでもだめなら、入力欄に入れて自分でコピーしてもらう
+    message.value = text.slice(0, message.maxLength);
+    updateForm();
+    message.focus();
+    message.select();
+    showStatus('自動でコピーできなかったので、入力欄に入れました。長押し（右クリック）でコピーしてください。', true);
   }
 }
 
