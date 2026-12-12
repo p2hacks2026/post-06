@@ -384,6 +384,26 @@ input[type="text"]:focus { outline: none; }
 .rank-gender.gender-male { color: var(--muted); background: var(--background); }
 .rank-gender.gender-other { color: var(--accent); background: var(--pink-soft); }
 .ranking-list strong { color: var(--accent); }
+.ranking-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: var(--space-md);
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--pink-soft);
+}
+.ranking-switch button {
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-weight: 700;
+}
+.ranking-switch [aria-pressed="true"] { color: var(--white); background: var(--button-end); }
+.rank-wins { display: grid; justify-items: end; gap: 2px; }
+.rank-wins strong { color: var(--accent); }
+.rank-streak { font-size: .75rem; font-weight: 700; color: var(--error); white-space: nowrap; }
 .ranking-list .rank-talk { grid-column: 1 / -1; }
 .rank-talk summary {
   width: fit-content;

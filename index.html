@@ -93,8 +93,12 @@
     <section id="ranking-panel" class="page-panel" role="tabpanel" aria-labelledby="ranking-tab" tabindex="0" hidden>
       <header class="page-header">
         <h1>順位</h1>
-        <p>診断の最高点で並んでいます。上位3人は、最高点を出したときの会話が見られます。</p>
+        <p id="ranking-lead">診断の最高点で並んでいます。上位3人は、最高点を出したときの会話が見られます。</p>
       </header>
+      <div class="ranking-switch" role="group" aria-label="順位の種類">
+        <button id="ranking-mode-score" type="button" aria-pressed="true">診断</button>
+        <button id="ranking-mode-battle" type="button" aria-pressed="false">対戦</button>
+      </div>
       <p id="ranking-me" class="ranking-me" hidden></p>
       <ol id="ranking-list" class="ranking-list" aria-label="順位"></ol>
       <p id="ranking-status" class="status" role="status"></p>
