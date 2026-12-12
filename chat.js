@@ -203,7 +203,18 @@
   }
 
   start.addEventListener('click', () => request('turn'));
+  // Enter で送信、Shift + Enter で改行。
+  // 日本語入力で漢字に変換している途中の Enter（変換の確定）では送信しない。
+  function sendOnEnter(textarea, form) {
+    textarea.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      form.requestSubmit();
+    });
+  }
+
   message.addEventListener('input', updateControls);
+  sendOnEnter(message, form);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const text = message.value;

@@ -23,7 +23,7 @@
       <form id="converter">
         <div class="input-card">
           <label class="sr-only" for="message">変換する文章</label>
-          <textarea id="message" maxlength="100" placeholder="ここに文章を入力してください" aria-describedby="character-count"></textarea>
+          <textarea id="message" maxlength="100" placeholder="ここに文章を入力（Enterで変換・Shift+Enterで改行）" aria-describedby="character-count"></textarea>
           <div class="count" id="character-count">0 / 100</div>
         </div>
         <button class="convert" id="convert" type="submit" disabled>
@@ -72,7 +72,7 @@
         <form id="chat-form" hidden>
           <div class="input-card">
             <label class="sr-only" for="chat-message">返信</label>
-            <textarea id="chat-message" maxlength="200" rows="2" placeholder="返信を入力" required></textarea>
+            <textarea id="chat-message" maxlength="200" rows="2" placeholder="返信を入力（Enterで送信）" required></textarea>
           </div>
           <button class="convert" id="chat-send" type="submit">返信する</button>
         </form>
