@@ -95,7 +95,7 @@
     <section id="battle-panel" class="page-panel" role="tabpanel" aria-labelledby="battle-tab" tabindex="0" hidden>
       <header class="page-header">
         <h1>対戦</h1>
-        <p>同じお題に、2人でメロい返信を送って点数で勝負します。制限時間は60秒です。</p>
+        <p>同じお題に、2〜5人でメロい返信を送って点数で勝負します。制限時間は60秒です。</p>
       </header>
 
       <section id="battle-lobby" class="card" aria-label="部屋を作る・入る">
@@ -113,6 +113,8 @@
       <section id="battle-room" aria-live="polite" hidden>
         <p class="battle-code-line">部屋番号 <strong id="battle-room-code"></strong></p>
         <p id="battle-message" class="battle-message"></p>
+        <ul id="battle-members" class="battle-members" aria-label="参加者"></ul>
+        <button class="convert" id="battle-start" type="button" hidden>スタート</button>
         <div id="battle-topic-wrap" class="chat-history" hidden>
           <div class="chat-ai battle-topic"><strong>お題</strong><p id="battle-topic"></p></div>
         </div>

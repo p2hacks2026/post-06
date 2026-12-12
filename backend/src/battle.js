@@ -1,7 +1,8 @@
-// 対戦：2人が同じお題に返信して、AI がいっしょに採点し、点数で勝ち負けを決めます。
+// 対戦：2〜5人が同じお題に返信して、AI がいっしょに採点し、点数で順位を決めます。
 //
-//   POST /api/battle/rooms               部屋を作る → { code }
-//   POST /api/battle/rooms/:code/join    部屋に入る（2人そろうと対戦開始）
+//   POST /api/battle/rooms               部屋を作る（作った人がホスト）→ { code }
+//   POST /api/battle/rooms/:code/join    部屋に入る（最大5人）
+//   POST /api/battle/rooms/:code/start   ホストが対戦を始める（2人以上いるとき）
 //   GET  /api/battle/rooms/:code         いまの様子（画面は2秒ごとにこれを聞きに来る）
 //   POST /api/battle/rooms/:code/reply   { text } 返信を送る
 //
@@ -21,6 +22,8 @@ const REPLY_SECONDS = 60; // 返信の制限時間
 const GRACE_MS = 3_000; // 通信の遅れのぶん、締め切りを少しだけ延ばす
 const ROOM_LIFETIME_MS = 15 * 60_000; // 部屋は15分で消す
 const REPLY_LIMIT = 200;
+const MIN_PLAYERS = 2;
+const MAX_PLAYERS = 5;
 const COMMENT_LIMIT = 300;
 const MAX_SCORES = { consideration: 30, naturalness: 30, melo: 40 };
 const FIELDS = Object.keys(MAX_SCORES);
@@ -62,11 +65,14 @@ const playerSchema = {
   },
   required: [...FIELDS, "comment"],
 };
-const judgeSchema = {
+const judgeSchema = (count) => ({
   type: "object",
-  properties: { playerA: playerSchema, playerB: playerSchema, summary: text(COMMENT_LIMIT) },
-  required: ["playerA", "playerB", "summary"],
-};
+  properties: {
+    players: { type: "array", items: playerSchema, minItems: count, maxItems: count },
+    summary: text(COMMENT_LIMIT),
+  },
+  required: ["players", "summary"],
+});
 
 function readPlayer(result) {
   if (!FIELDS.every((f) => Number.isInteger(result?.[f]) && result[f] >= 0 && result[f] <= MAX_SCORES[f]) ||
@@ -80,11 +86,11 @@ function readPlayer(result) {
 // 改行はスペースにする（返信の中に「プレイヤーB：」などと書いて、区切りをごまかせないように）
 const oneLine = (value) => value.replace(/\s*[\r\n]+\s*/g, " ");
 
-async function judge(topic, a, b) {
+// 返信した人たちを、1回の Gemini 呼び出しでいっしょに採点する
+async function judge(topic, entries) {
   const input = [
     `お題（相手からのメッセージ）：${oneLine(topic)}`,
-    `プレイヤーA（名前：${oneLine(a.name)}）の返信：${oneLine(a.reply)}`,
-    `プレイヤーB（名前：${oneLine(b.name)}）の返信：${oneLine(b.reply)}`,
+    ...entries.map((p, i) => `プレイヤー${i + 1}（名前：${oneLine(p.name)}）の返信：${oneLine(p.reply)}`),
   ].join("\n");
   const { systemInstruction, input: userInput } = await buildPrompt(input, "battle.md");
   return runWithModels(async (model, signal) => {
@@ -93,30 +99,41 @@ async function judge(topic, a, b) {
       input: userInput,
       store: false,
       generation_config: { temperature: 0.2, thinking_level: "low" }, // 公平さのため、ランダムさは低く
-      response_format: { type: "text", mime_type: "application/json", schema: judgeSchema },
+      response_format: { type: "text", mime_type: "application/json", schema: judgeSchema(entries.length) },
     }, { signal, timeoutMs: 20_000 });
-    if (typeof result?.summary !== "string" || !result.summary.trim()) throw new Error("Invalid battle score");
-    return { a: readPlayer(result.playerA), b: readPlayer(result.playerB), summary: result.summary.trim() };
+    if (!Array.isArray(result?.players) || result.players.length !== entries.length ||
+        typeof result?.summary !== "string" || !result.summary.trim()) {
+      throw new Error("Invalid battle score");
+    }
+    return { scores: result.players.map(readPlayer), summary: result.summary.trim() };
   }, { hedgeDelayMs: 10_000 });
 }
 
-// 結果を決める。返信しなかった人は不戦敗（AI は呼ばない）
+// 結果を決める。返信した人が2人以上なら AI が採点。返信しなかった人は最下位（点数なし）
 async function finish(room) {
-  const [a, b] = room.players;
-  if (a.reply && b.reply) {
-    const scored = await judge(room.topic, a, b);
-    a.score = scored.a;
-    b.score = scored.b;
-    room.summary = scored.summary;
-    room.winner = a.score.total === b.score.total ? null : a.score.total > b.score.total ? a.userId : b.userId;
+  const answered = room.players.filter((p) => p.reply);
+  if (answered.length >= 2) {
+    const { scores, summary } = await judge(room.topic, answered);
+    answered.forEach((p, i) => { p.score = scores[i]; });
+    room.summary = summary;
   } else {
-    room.summary = !a.reply && !b.reply ? "2人とも時間内に返信しなかったので、引き分けです。" : "時間内に返信しなかったので、不戦勝です。";
-    room.winner = a.reply ? a.userId : b.reply ? b.userId : null;
+    room.summary = answered.length === 1 ?
+      `時間内に返信したのが${answered[0].name}さんだけだったので、不戦勝です。` :
+      "だれも時間内に返信しなかったので、順位はつきません。";
   }
+  // 点数の高い順に順位をつける（同点は同じ順位）。返信しなかった人は順位なし
+  const ranked = answered
+    .map((p) => ({ p, total: p.score?.total ?? 0 }))
+    .sort((x, y) => y.total - x.total);
+  let rank = 0;
+  ranked.forEach(({ p, total }, i) => {
+    if (i === 0 || ranked[i - 1].total !== total) rank = i + 1;
+    p.rank = rank;
+  });
   room.status = "done";
 }
 
-// 2人とも返信したか、締め切りを過ぎたら採点を始める（1部屋につき1回だけ）
+// 全員が返信したか、締め切りを過ぎたら採点を始める（1部屋につき1回だけ）
 function maybeFinish(room) {
   if (room.status !== "playing") return;
   const allIn = room.players.every((p) => p.reply);
@@ -136,20 +153,23 @@ function view(room, userId) {
   const show = (p) => ({
     name: p.name,
     isMe: p.userId === userId,
+    isHost: p.userId === room.hostId,
     submitted: Boolean(p.reply),
-    ...(done ? { reply: p.reply ?? null, score: p.score ?? null } : {}),
+    ...(done ? { reply: p.reply ?? null, score: p.score ?? null, rank: p.rank ?? null } : {}),
   });
+  const players = room.players.map(show);
+  if (done) players.sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   return {
     code: room.code,
     status: room.status, // waiting / playing / judging / done / error
+    isHost: room.hostId === userId,
+    minPlayers: MIN_PLAYERS,
+    maxPlayers: MAX_PLAYERS,
     topic: room.topic ?? null,
     secondsLeft: room.deadline ? Math.max(0, Math.ceil((room.deadline - Date.now()) / 1000)) : null,
     myReply: me?.reply ?? null,
-    players: room.players.map(show),
-    ...(done ? {
-      summary: room.summary,
-      result: room.winner === null ? "draw" : room.winner === userId ? "win" : "lose",
-    } : {}),
+    players,
+    ...(done ? { summary: room.summary, myRank: me?.rank ?? null } : {}),
   };
 }
 
@@ -185,7 +205,7 @@ battleRouter.use(requireUser);
 
 battleRouter.post("/rooms", handle(async (req, res) => {
   const code = newCode();
-  const room = { code, status: "waiting", createdAt: Date.now(), players: [{ userId: req.user.id, name: req.user.name }] };
+  const room = { code, status: "waiting", createdAt: Date.now(), hostId: req.user.id, players: [{ userId: req.user.id, name: req.user.name }] };
   rooms.set(code, room);
   res.status(201).json(view(room, req.user.id));
 }));
@@ -195,7 +215,17 @@ battleRouter.post("/rooms/:code/join", handle(async (req, res) => {
   if (!room) return;
   if (room.players.some((p) => p.userId === req.user.id)) return void res.json(view(room, req.user.id));
   if (room.status !== "waiting") return void res.status(409).json({ error: "その部屋はもう対戦が始まっています。" });
+  if (room.players.length >= MAX_PLAYERS) return void res.status(409).json({ error: `その部屋は満員です（最大${MAX_PLAYERS}人）。` });
   room.players.push({ userId: req.user.id, name: req.user.name });
+  res.json(view(room, req.user.id));
+}));
+
+battleRouter.post("/rooms/:code/start", handle(async (req, res) => {
+  const room = findRoom(req, res);
+  if (!room) return;
+  if (room.hostId !== req.user.id) return void res.status(403).json({ error: "スタートできるのは部屋を作った人だけです。" });
+  if (room.status !== "waiting") return void res.json(view(room, req.user.id));
+  if (room.players.length < MIN_PLAYERS) return void res.status(409).json({ error: `${MIN_PLAYERS}人以上そろうとスタートできます。` });
   room.topic = await pickTopic();
   room.deadline = Date.now() + REPLY_SECONDS * 1000;
   room.status = "playing";

@@ -415,7 +415,17 @@ input[type="text"]:focus { outline: none; }
 #battle-code { font-size: 1.25rem; letter-spacing: .3em; text-align: center; }
 .battle-code-line { margin: 0; color: var(--muted); }
 .battle-code-line strong { color: var(--accent); font: 600 1.75rem/1 var(--font-latin); letter-spacing: .15em; }
-.battle-message { margin: var(--space-xs) 0 var(--space-md); font-weight: 700; }
+.battle-message { margin: var(--space-xs) 0 var(--space-sm); font-weight: 700; }
+.battle-members { display: grid; gap: 4px; margin: 0 0 var(--space-md); padding: 0; list-style: none; }
+.battle-members li {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+.battle-members .note { margin: 0; }
+#battle-start { margin-bottom: var(--space-md); }
 .battle-topic {
   width: fit-content;
   max-width: 90%;

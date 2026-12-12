@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // 対戦の画面です。部屋を作る・入る → お題に返信 → 2人の点数で勝ち負け。
+  // 対戦の画面です。部屋を作る・入る → ホストがスタート → お題に返信 → 2〜5人の点数で順位。
   // 相手の様子は、2秒ごとにサーバーへ聞きに行って画面を更新します。
 
   const API_BASE = `${(location.protocol === 'file:' ? 'http://localhost:3000' : '')}/api/battle`;
@@ -21,6 +21,8 @@
   const roomSection = $('#battle-room');
   const roomCode = $('#battle-room-code');
   const message = $('#battle-message');
+  const members = $('#battle-members');
+  const startButton = $('#battle-start');
   const topicWrap = $('#battle-topic-wrap');
   const topic = $('#battle-topic');
   const timer = $('#battle-timer');
@@ -91,13 +93,14 @@
     countdown = setInterval(tick, 1000);
   }
 
-  function playerCard(p, winnerName) {
+  function playerCard(p) {
     const card = document.createElement('article');
     card.className = 'battle-player';
-    if (p.name === winnerName) card.classList.add('is-winner');
+    if (p.rank === 1) card.classList.add('is-winner');
     const head = document.createElement('h3');
     const name = document.createElement('span');
-    name.textContent = `${p.name}${p.isMe ? '（あなた）' : ''}${p.name === winnerName ? ' 👑' : ''}`;
+    const place = p.rank ? `${p.rank}位　` : '';
+    name.textContent = `${place}${p.name}${p.isMe ? '（あなた）' : ''}${p.rank === 1 ? ' 👑' : ''}`;
     const total = document.createElement('strong');
     total.textContent = p.score ? `${p.score.total}点` : '―';
     head.append(name, total);
@@ -116,27 +119,52 @@
     return card;
   }
 
+  // 参加者の一覧（待っている間と、返信中）
+  function renderMembers(view) {
+    members.replaceChildren(...view.players.map((p) => {
+      const item = document.createElement('li');
+      const mark = view.status === 'playing' ? (p.submitted ? '✓ 送信済み' : '… 考え中') : '';
+      item.textContent = `${p.name}${p.isMe ? '（あなた）' : ''}${p.isHost ? '　ホスト' : ''}`;
+      if (mark) {
+        const state = document.createElement('span');
+        state.className = 'note';
+        state.textContent = mark;
+        item.append(state);
+      }
+      return item;
+    }));
+  }
+
   function render(view) {
     lobby.hidden = true;
     roomSection.hidden = false;
     roomCode.textContent = view.code;
-    const opponent = view.players.find((p) => !p.isMe);
     const playing = view.status === 'playing';
+    const waiting = view.status === 'waiting';
+    const count = view.players.length;
 
     topicWrap.hidden = !view.topic;
     topic.textContent = view.topic ?? '';
     form.hidden = !playing || Boolean(view.myReply);
     timer.hidden = !playing;
     result.hidden = view.status !== 'done';
+    members.hidden = !(waiting || playing);
+    renderMembers(view);
+    startButton.hidden = !(waiting && view.isHost);
+    startButton.disabled = count < view.minPlayers;
+    startButton.textContent = count < view.minPlayers ? `${view.minPlayers}人そろうとスタートできます` : `${count}人でスタート`;
     again.hidden = !['done', 'error'].includes(view.status);
     leave.textContent = ['done', 'error'].includes(view.status) ? '戻る' : 'やめる';
 
-    if (view.status === 'waiting') {
-      message.textContent = 'この部屋番号を相手に伝えてください。相手が参加すると、お題が出ます。';
+    if (waiting) {
+      message.textContent = view.isHost ?
+        `部屋番号をみんなに伝えてください（${count} / ${view.maxPlayers}人）。そろったら「スタート」を押します。` :
+        `参加しました（${count} / ${view.maxPlayers}人）。ホストがスタートするのを待っています…`;
     } else if (playing) {
+      const left = view.players.filter((p) => !p.submitted).length;
       message.textContent = view.myReply ?
-        `送信しました。${opponent?.submitted ? 'まもなく採点します…' : `${opponent?.name ?? '相手'}さんの返信を待っています…`}` :
-        `${opponent?.name ?? '相手'}さんと対戦中！ お題にメロい返信を送ってください。${opponent?.submitted ? '（相手はもう送りました）' : ''}`;
+        `送信しました。のこり${left}人の返信を待っています…` :
+        'お題にメロい返信を送ってください。';
       if (!countdown) startCountdown(view.secondsLeft ?? 0);
     } else if (view.status === 'judging') {
       message.textContent = 'AIが採点しています…';
@@ -145,11 +173,9 @@
       message.textContent = '採点に失敗しました。Geminiの回数制限かもしれません。新しい部屋でもう一度試してください。';
     } else if (view.status === 'done') {
       message.textContent = '';
-      verdict.textContent = { win: 'あなたの勝ち！', lose: 'あなたの負け…', draw: '引き分け' }[view.result];
+      verdict.textContent = view.myRank ? `${count}人中 ${view.myRank}位${view.myRank === 1 ? '！' : ''}` : '順位なし';
       summary.textContent = view.summary;
-      const winner = view.result === 'draw' ? null :
-        view.players.find((p) => (view.result === 'win') === p.isMe)?.name;
-      players.replaceChildren(...view.players.map((p) => playerCard(p, winner)));
+      players.replaceChildren(...view.players.map(playerCard));
     }
   }
 
@@ -221,6 +247,10 @@
     event.preventDefault();
     form.requestSubmit();
   });
+
+  startButton.addEventListener('click', () => run(async () => {
+    render(await api(`/rooms/${code}/start`, { method: 'POST' }));
+  }));
 
   leave.addEventListener('click', () => {
     showLobby();

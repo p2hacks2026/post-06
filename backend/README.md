@@ -23,13 +23,14 @@
 
 | API | 説明 |
 | --- | --- |
-| `POST /api/battle/rooms` | 部屋を作る。4けたの `code` が返る |
-| `POST /api/battle/rooms/:code/join` | 部屋に入る。2人そろうとお題が決まり、60秒の制限時間が始まる |
-| `GET /api/battle/rooms/:code` | いまの様子（画面は2秒ごとに聞きに来る）。2人とも返信したか、締め切りを過ぎると採点を始める |
+| `POST /api/battle/rooms` | 部屋を作る（作った人がホスト）。4けたの `code` が返る |
+| `POST /api/battle/rooms/:code/join` | 部屋に入る（最大5人） |
+| `POST /api/battle/rooms/:code/start` | ホストが対戦を始める（2人以上）。お題が決まり、60秒の制限時間が始まる |
+| `GET /api/battle/rooms/:code` | いまの様子（画面は2秒ごとに聞きに来る）。全員が返信したか、締め切りを過ぎると採点を始める |
 | `POST /api/battle/rooms/:code/reply` | `{ "text": "..." }` で返信を送る（1〜200文字、1人1回） |
 
 - どれもユーザー登録が必要です（`Authorization: Bearer <token>`）
-- 2人の返信を1回の Gemini 呼び出しでいっしょに採点します（1試合で Gemini は1回）。返信しなかった人は不戦敗で、そのときは Gemini を呼びません
+- 返信した全員を1回の Gemini 呼び出しでいっしょに採点し、点数の高い順に順位をつけます（1試合で Gemini は1回、同点は同じ順位）。返信しなかった人は順位なしです。返信したのが1人以下なら Gemini を呼びません
 - 結果が出るまで、相手の返信は見えません
 - 部屋はサーバーのメモリにだけあり、15分で消えます。サーバーを止めても消えます（対戦結果は保存しません）
 - お題は `prompts/battle-topics.txt`（1行1つ）、採点基準は `prompts/battle.md` です
