@@ -4,7 +4,6 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const PROMPT_FILE = fileURLToPath(new URL("../prompts/melo.md", import.meta.url));
 
 const SYSTEM_MARK = "---SYSTEM---";
 const USER_MARK = "---USER---";
@@ -14,15 +13,15 @@ const USER_MARK = "---USER---";
  * @param {string} text ユーザーが入力した文章
  * @returns {Promise<{ systemInstruction: string, input: string }>}
  */
-export async function buildPrompt(text) {
+export async function buildPrompt(text, file = "melo.md") {
   // 毎回ファイルを読み直すので、編集がすぐ反映されます
-  const raw = await readFile(PROMPT_FILE, "utf8");
+  const raw = await readFile(fileURLToPath(new URL(`../prompts/${file}`, import.meta.url)), "utf8");
 
   const systemStart = raw.indexOf(SYSTEM_MARK);
   const userStart = raw.indexOf(USER_MARK);
   if (systemStart === -1 || userStart === -1 || userStart < systemStart) {
     throw new Error(
-      `prompts/melo.md には "${SYSTEM_MARK}" と "${USER_MARK}" をこの順番で書いてください`,
+      `prompts/${file} には "${SYSTEM_MARK}" と "${USER_MARK}" をこの順番で書いてください`,
     );
   }
 
@@ -30,7 +29,7 @@ export async function buildPrompt(text) {
   const userTemplate = raw.slice(userStart + USER_MARK.length).trim();
 
   if (!userTemplate.includes("{{text}}")) {
-    throw new Error("prompts/melo.md の ---USER--- 部分に {{text}} がありません");
+    throw new Error(`prompts/${file} の ---USER--- 部分に {{text}} がありません`);
   }
 
   return {

@@ -2,35 +2,80 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>MELO. | メロい文章変換</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
+  <script src="chat.js" defer></script>
 </head>
 <body>
   <main class="app">
-    <header class="intro">
-      <h1>MELO.</h1>
-      <p>そっけない文章を<br>メロい文章に変換します<span class="accent" aria-hidden="true">♡</span></p>
-      <span class="hearts" aria-hidden="true">♡<small>♡</small></span>
-    </header>
+    <section id="convert-panel" class="convert-panel" role="tabpanel" aria-labelledby="convert-tab" tabindex="0">
+      <header class="intro">
+        <h1>MELO.</h1>
+        <p>そっけない文章を<br>メロい文章に変換します<span class="accent" aria-hidden="true">♡</span></p>
+        <span class="hearts" aria-hidden="true">♡<small>♡</small></span>
+      </header>
+      <form id="converter">
+        <div class="input-card">
+          <label class="sr-only" for="message">変換する文章</label>
+          <textarea id="message" maxlength="100" placeholder="ここに文章を入力してください" aria-describedby="character-count"></textarea>
+          <div class="count" id="character-count">0 / 100</div>
+        </div>
+        <button class="convert" id="convert" type="submit" disabled>
+          <span aria-hidden="true">✦</span> <span id="convert-label">変換する</span>
+        </button>
+      </form>
 
-    <form id="converter">
-      <div class="input-card">
-        <label class="sr-only" for="message">変換する文章</label>
-        <textarea id="message" maxlength="100" placeholder="ここに文章を入力してください" aria-describedby="character-count"></textarea>
-        <div class="count" id="character-count">0 / 100</div>
-      </div>
-      <button class="convert" id="convert" type="submit" disabled>
-        <span aria-hidden="true">✦</span> <span id="convert-label">変換する</span>
-      </button>
-    </form>
-
-    <section class="results" aria-labelledby="results-heading">
-      <h2 id="results-heading"><span class="accent" aria-hidden="true">✦</span> 変換結果</h2>
-      <ul id="candidates"></ul>
-      <p id="status" class="status" role="status"></p>
+      <section class="results" aria-labelledby="results-heading">
+        <h2 id="results-heading"><span class="accent" aria-hidden="true">✦</span> 変換結果</h2>
+        <ul id="candidates"></ul>
+        <p id="status" class="status" role="status"></p>
+      </section>
     </section>
+
+    <section id="chat-panel" class="chat-panel" role="tabpanel" aria-labelledby="chat-tab" hidden>
+      <header class="chat-header">
+        <div>
+          <h1>メロ会話</h1>
+          <p id="chat-progress">返信 0 / 3回</p>
+        </div>
+        <button class="chat-reset" id="chat-reset" type="button" hidden>やり直す</button>
+      </header>
+      <div id="chat-scroll" class="chat-scroll" role="region" aria-label="会話履歴と採点結果" tabindex="0">
+        <ol id="chat-history" class="chat-history" aria-label="会話履歴" aria-live="polite"></ol>
+        <section id="chat-result" class="chat-result" aria-labelledby="chat-result-heading" hidden>
+          <h2 id="chat-result-heading">採点結果</h2>
+          <p id="chat-total" class="chat-total"></p>
+          <p>この点数はこのアプリ独自の評価です。</p>
+          <ul id="chat-breakdown"></ul>
+          <h3>良かった返信</h3>
+          <blockquote id="chat-best"></blockquote>
+          <p id="chat-reason"></p>
+          <h3 id="chat-improvement-heading">改善例</h3>
+          <p id="chat-improvement"></p>
+        </section>
+      </div>
+      <div class="chat-composer">
+        <p id="chat-status" class="status" role="status"></p>
+        <button class="convert" id="chat-start" type="button">会話を始める</button>
+        <form id="chat-form" hidden>
+          <div class="input-card">
+            <label class="sr-only" for="chat-message">返信</label>
+            <textarea id="chat-message" maxlength="200" rows="2" placeholder="返信を入力" required></textarea>
+          </div>
+          <button class="convert" id="chat-send" type="submit">返信する</button>
+        </form>
+        <button class="convert" id="chat-retry" type="button" hidden>採点を再試行</button>
+      </div>
+    </section>
+
+    <div class="bottom-nav">
+      <div class="tabs" role="tablist" aria-label="機能">
+        <button id="convert-tab" type="button" role="tab" aria-selected="true" aria-controls="convert-panel">文章変換</button>
+        <button id="chat-tab" type="button" role="tab" aria-selected="false" aria-controls="chat-panel" tabindex="-1">メロ会話</button>
+      </div>
+    </div>
   </main>
 </body>
 </html>
