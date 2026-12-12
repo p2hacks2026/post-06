@@ -5,3 +5,6 @@
 
 # ライブラリ
 node_modules/
+
+# メロさテストの結果（各自のパソコンだけに置く）
+eval/results/

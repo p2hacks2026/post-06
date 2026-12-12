@@ -44,7 +44,7 @@
 
 ### `GET /api/health`
 
-動作確認用。`{ "status": "ok", "models": ["gemini-3.5-flash", ...] }` が返ります。
+動作確認用。`{ "status": "ok", "models": [...], "thinkingLevel": "low", "prompt": "melo.md" }` のように、今の設定が返ります。
 
 ### フロントから呼ぶ例
 
@@ -137,6 +137,57 @@ npm run models
 GEMINI_MODEL=gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite
 ```
 
+## 精度（メロさ）を上げる・比べる
+
+出来を良くする方法は3つあります。`.env` を書き換えて、サーバーを起動し直すと切り替わります。
+
+| 方法 | `.env` の設定 | 速さ |
+| --- | --- | --- |
+| プロンプトを変える | `GEMINI_PROMPT=melo-v2.md` | 変わらない |
+| AI に考えさせる量を増やす | `GEMINI_THINKING_LEVEL=medium`（または `high`） | 遅くなる |
+| 上位のモデルを使う | `GEMINI_MODEL=gemini-4-hydrogen,gemini-3.5-flash` | 遅くなることがある |
+
+### 並べて比べる
+
+1つの文を、いくつかの設定で同時に変換して、出来と時間を並べて表示します。
+
+```bash
+npm run compare -- 明日ひま？
+```
+
+（PowerShell では `npm.cmd run compare -- 明日ひま？`）
+
+```
+■ いまの設定（melo.md / gemini-3.5-flash / low）
+  2.1秒
+  1. ...
+■ 新プロンプト（melo-v2.md / gemini-3.5-flash / low）
+  2.4秒
+  1. ...
+```
+
+比べる設定は `scripts/compare.js` の一番上の `SETUPS` を書き換えれば変えられます。
+1回試すたびに、設定の数だけ Gemini を呼ぶので、無料枠の回数を使います。
+
+### メロさテスト（20個の文をまとめて試す）
+
+`eval/inputs.txt` にある「テスト用の文」20個を、まとめて変換して表にします。
+プロンプトを直したら、毎回これで全部試して点をつけると、良くなったかどうかが分かります。
+
+```bash
+npm run eval -- melo.md melo-mine.md
+```
+
+（PowerShell では `npm.cmd run eval -- melo.md melo-mine.md`。ファイル名を省くと `.env` の `GEMINI_PROMPT` で試します）
+
+- 結果は `eval/results/` に保存されます（Git には入りません）
+  - `日時.csv` … Excel で開いて「点」「メモ」の列を埋める用（キュンとする＝5、ふつう＝3、変・キザすぎ・意味が変わった＝1）
+  - `日時.md` … VS Code などで読む用
+- 無料枠は「1つのモデルにつき1日20回」などの回数制限があります（日本時間の17時ごろに戻ります）。回数制限（429）になったら、次のモデルで続けます
+- `.env` に `EVAL_MODEL=モデル1,モデル2,…` と書くと、テストだけ別のモデルを使います。アプリ本体の回数を減らさずにテストできます
+- テスト用の文は `eval/inputs.txt` に「場面: 文」の形で追加できます
+- 1回で「文の数 × プロンプトの数」だけ Gemini を呼ぶので、無料枠の回数に注意してください
+
 ## プロンプトを編集する（プロンプト担当向け）
 
 **`prompts/melo.md` だけ編集すれば OK です。** プログラムを触る必要はありません。
@@ -145,6 +196,8 @@ GEMINI_MODEL=gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite
 - `---USER---` の下：毎回 AI に渡す依頼文。`{{text}}` に入力文が入ります（消さないでください）
 - 保存すると、次のリクエストから反映されます（再起動不要）
 - 「候補を3つ JSON で返す」はプログラム側で強制しているので、書かなくても大丈夫です
+- `prompts/melo-v2.md` は改善案です（お手本の例・3つの候補の役割・長さのルールなどを追加）。良いところがあれば `melo.md` に取り込んでください
+- 新しいファイルを作って試すこともできます（例：`prompts/melo-v3.md` を作って `.env` に `GEMINI_PROMPT=melo-v3.md`）
 
 ## 設定（`.env`）
 
@@ -152,6 +205,9 @@ GEMINI_MODEL=gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Gemini の API キー（必須） | |
 | `GEMINI_MODEL` | 使うモデル（カンマ区切りで予備も指定）。空ならおすすめの順番 | `gemini-3.5-flash,gemini-3.8-flash` |
+| `GEMINI_THINKING_LEVEL` | AI に考えさせる量（`minimal` / `low` / `medium` / `high`）。空なら `low` | `medium` |
+| `EVAL_MODEL` | メロさテスト（`npm run eval`）だけで使うモデル（カンマ区切り）。空なら `GEMINI_MODEL` と同じ | `gemini-3.5-flash-lite,gemini-3.8-flash` |
+| `GEMINI_PROMPT` | 使うプロンプト（`prompts` フォルダのファイル名）。空なら `melo.md` | `melo-v2.md` |
 | `PORT` | サーバーのポート | `3000` |
 | `CORS_ORIGIN` | 呼び出しを許可するフロントの URL（カンマ区切り）。空なら全部許可 | `http://localhost:5173` |
 
@@ -160,10 +216,14 @@ GEMINI_MODEL=gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite
 ```
 backend/
 ├── prompts/melo.md       … プロンプト（プロンプト担当が編集）
+├── prompts/melo-v2.md    … プロンプトの改善案
 ├── src/index.js          … サーバー本体・API の入口・CORS
 ├── src/gemini.js         … Gemini API を呼ぶ処理
-├── src/prompt.js         … prompts/melo.md を読み込む処理
+├── src/prompt.js         … プロンプトのファイルを読み込む処理
 ├── scripts/listModels.js … 使えるモデル一覧を表示（npm run models）
+├── scripts/compare.js    … 設定ごとの出来と時間を比べる（npm run compare）
+├── scripts/evaluate.js   … テスト用の文をまとめて変換して表にする（npm run eval）
+├── eval/inputs.txt       … メロさテスト用の文
 ├── .env.example          … .env のひな形（.env は Git に入れない）
 └── package.json
 ```
@@ -175,3 +235,4 @@ backend/
 | `npm run dev` | 開発用に起動（`src/` のファイルを保存すると自動で再起動） |
 | `npm start` | 本番用に起動（自動再起動なし） |
 | `npm run models` | 使えるモデルの一覧を表示 |
+| `npm run compare -- 文章` | いくつかの設定で変換して、出来と時間を比べる |

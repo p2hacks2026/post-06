@@ -82,7 +82,7 @@ function chatHandler({ lengths, file, schema, validate, failure }) {
           input,
           store: false,
           response_format: { type: "text", mime_type: "application/json", schema },
-        }, signal),
+        }, { signal }),
       ));
       res.json(result);
     } catch (error) {
