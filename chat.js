@@ -17,11 +17,16 @@
   const reset = document.querySelector('#chat-reset');
   const result = document.querySelector('#chat-result');
   const total = document.querySelector('#chat-total');
+  const diagnosis = document.querySelector('#chat-diagnosis');
+  const diagnosisName = document.querySelector('#chat-diagnosis-name');
+  const diagnosisComment = document.querySelector('#chat-diagnosis-comment');
   const mode = document.querySelector('#chat-mode');
   const zeroScore = document.querySelector('#chat-zero-score');
   const zeroScoreList = zeroScore.querySelector('ul');
   const best = document.querySelector('#chat-best');
   const reason = document.querySelector('#chat-reason');
+  const missedPoints = document.querySelector('#chat-missed-points');
+  const missedPointsList = missedPoints.querySelector('ul');
   const improvementHeading = document.querySelector('#chat-improvement-heading');
   const improvement = document.querySelector('#chat-improvement');
   const savedNote = document.querySelector('#chat-saved');
@@ -31,6 +36,7 @@
   const apiOrigin = (location.protocol === 'file:' ? 'http://localhost:3000' : '');
 
   let history = [];
+  let conversationToken;
   let activeRequest = null;
   let chatPosition = 'latest';
   let convertPosition = 0;
@@ -123,6 +129,11 @@
       throw new Error('採点結果を読み取れませんでした。');
     }
     total.textContent = `${data.total} / 100点`;
+    const replyType = data.diagnosis;
+    const hasDiagnosis = typeof replyType?.name === 'string' && typeof replyType?.comment === 'string';
+    diagnosis.hidden = !hasDiagnosis;
+    diagnosisName.textContent = hasDiagnosis ? replyType.name : '';
+    diagnosisComment.textContent = hasDiagnosis ? replyType.comment : '';
     mode.textContent = data.mode;
     const matches = data.zeroScoreReplies ?? [];
     zeroScoreList.replaceChildren(...matches.map(({ replyNumber, text }) => {
@@ -133,6 +144,17 @@
     zeroScore.hidden = matches.length === 0;
     best.textContent = bestReply.text;
     reason.textContent = data.reason;
+    const points = data.missedPoints ?? [];
+    missedPointsList.replaceChildren(...points.map(({ replyNumber, reason }) => {
+      const item = document.createElement('li');
+      const quote = document.createElement('strong');
+      quote.textContent = `返信${replyNumber}「${replies[replyNumber - 1].text}」`;
+      const detail = document.createElement('p');
+      detail.textContent = reason;
+      item.append(quote, detail);
+      return item;
+    }));
+    missedPoints.hidden = points.length === 0;
     improvementHeading.textContent = `改善例（${data.improvementReplyNumber}回目の返信）`;
     improvement.textContent = data.improvement;
     savedNote.textContent = data.saved ?
@@ -162,7 +184,7 @@
       const response = await fetch(`${apiOrigin}/api/chat/${action}`, {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({ history: payload }),
+        body: JSON.stringify({ history: payload, conversationToken: action === 'turn' ? conversationToken : undefined }),
         signal: controller.signal,
       });
       const data = await response.json().catch(() => null);
@@ -178,6 +200,12 @@
       } else {
         if (typeof data?.reply !== 'string' || !data.reply.trim()) {
           throw new Error('AIの返信を読み取れませんでした。');
+        }
+        if (history.length === 0) {
+          if (typeof data.conversationToken !== 'string' || !data.conversationToken) {
+            throw new Error('会話の開始情報を受け取れませんでした。');
+          }
+          conversationToken = data.conversationToken;
         }
         if (entry) {
           addMessage(entry);
@@ -235,12 +263,18 @@
     activeRequest?.abort();
     activeRequest = null;
     history = [];
+    conversationToken = undefined;
     chatPosition = 'latest';
     historyList.replaceChildren();
     message.value = '';
     result.hidden = true;
+    diagnosis.hidden = true;
+    diagnosisName.textContent = '';
+    diagnosisComment.textContent = '';
     zeroScore.hidden = true;
     zeroScoreList.replaceChildren();
+    missedPoints.hidden = true;
+    missedPointsList.replaceChildren();
     for (const field of [total, mode, best, reason, improvement, savedNote]) field.textContent = '';
     improvementHeading.textContent = '改善例';
     showStatus('');

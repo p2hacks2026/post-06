@@ -1,19 +1,23 @@
-import { randomInt } from "node:crypto";
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { Router } from "express";
 import { buildPrompt } from "./prompt.js";
 import { describeError, requestInteraction, runWithModels } from "./gemini.js";
+import { diagnoseReply } from "./reply-diagnosis.js";
 import { findSavedScore, GENDERS, publicScore, saveScore } from "./store.js";
 import { userFromRequest } from "./users.js";
 
 const USER_LIMIT = 200;
 const AI_LIMIT = 300;
 const FEEDBACK_LIMIT = 300;
+const MAX_MISSED_POINTS = 2;
 const OPENING_TOPICS = [
   "食べ物", "休日", "学校・仕事", "趣味", "音楽", "服装",
   "日常の発見", "小さな成功", "軽い失敗や相談",
 ];
 const OPENING_STYLES = ["質問", "ちょっとした報告", "軽いぼやき", "短い相談"];
-const remainingTopics = [];
+const remainingTopics = new Map();
+const conversationKey = randomBytes(32);
 const MAX_SCORES = { consideration: 30, naturalness: 30, melo: 40 };
 const scoreFields = Object.keys(MAX_SCORES);
 const ZERO_SCORE_REPLIES = new Set(["あね", "へー", "おけ", "ふーん", "どうでもいい"]);
@@ -26,12 +30,12 @@ function findZeroScoreReplies(history) {
 const scorePolicies = {
   male: {
     mode: "激辛判定",
-    points: (baseScore) => Math.round(60 * (baseScore / 100) ** 4),
+    points: (baseScore) => Math.round(60 * (baseScore / 100) ** 2),
     tone: "辛口の講評。返信の表現に対して率直で具体的に指摘し、良かった点も根拠を挙げて伝える。",
   },
   female: {
     mode: "激甘判定",
-    points: (baseScore) => Math.round(80 + 20 * (baseScore / 100)),
+    points: (baseScore) => Math.round(75 + 20 * (baseScore / 100)),
     tone: "甘口の講評。返信の良い表現を具体的に取り上げ、積極的に褒め、改善例も前向きに添える。",
   },
 };
@@ -54,6 +58,12 @@ const scoreSchema = objectSchema({
   ...Object.fromEntries(scoreFields.map((field) => [field, integer(0, MAX_SCORES[field])])),
   bestReplyNumber: integer(1, 3),
   reason: shortText(FEEDBACK_LIMIT),
+  missedPoints: {
+    type: "array",
+    minItems: 0,
+    maxItems: MAX_MISSED_POINTS,
+    items: objectSchema({ replyNumber: integer(1, 3), reason: shortText(FEEDBACK_LIMIT) }),
+  },
   improvementReplyNumber: integer(1, 3),
   improvement: shortText(FEEDBACK_LIMIT),
 });
@@ -80,17 +90,39 @@ function readHistory(history, lengths) {
 const oneLine = (text) => text.replace(/\s*[\r\n]+\s*/g, " ");
 
 // 会話の相手役（chat.md）に渡す履歴。AI が読みやすいように、1行に1発言の文章にする
-function formatForTurn(history) {
+function formatForTurn(history, mode) {
   if (history.length === 0) {
     // 全カテゴリを一巡するまで、同じカテゴリを引かない。
-    if (remainingTopics.length === 0) remainingTopics.push(...OPENING_TOPICS);
-    const [topic] = remainingTopics.splice(randomInt(remainingTopics.length), 1);
+    if (!remainingTopics.get(mode)?.length) remainingTopics.set(mode, [...OPENING_TOPICS]);
+    const topics = remainingTopics.get(mode);
+    const [topic] = topics.splice(randomInt(topics.length), 1);
     const style = OPENING_STYLES[randomInt(OPENING_STYLES.length)];
     return `開始設定（サーバー指定）\n話題カテゴリ：${topic}\n切り出し方：${style}\n\n（まだ会話はありません）`;
   }
   return history
     .map(({ role, text }) => `${role === "user" ? "ユーザー" : "あなた（相手役）"}：${oneLine(text)}`)
     .join("\n");
+}
+
+// 開始時の相手役だけを署名付きで返し、会話履歴をサーバーに保存しない。
+function signConversation(value) {
+  return createHmac("sha256", conversationKey).update(value).digest("hex");
+}
+
+function startConversation(gender) {
+  const mode = gender === "male" ? "woman" : gender === "female" ? "man" : "neutral";
+  const value = `${mode}.${randomBytes(16).toString("hex")}`;
+  return { mode, token: `${value}.${signConversation(value)}` };
+}
+
+function readConversation(token) {
+  const match = typeof token === "string" &&
+    /^(woman|man|neutral)\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(token);
+  if (!match) return null;
+  const [, mode, nonce, signature] = match;
+  const expected = signConversation(`${mode}.${nonce}`);
+  if (!timingSafeEqual(Buffer.from(signature, "hex"), Buffer.from(expected, "hex"))) return null;
+  return { mode, token };
 }
 
 // 採点（score.md）に渡す履歴。ユーザーの返信に【返信1】〜【返信3】の番号を先につけておく
@@ -114,7 +146,11 @@ function validateScore(result) {
       !isInteger(result?.bestReplyNumber, 1, 3) ||
       !isInteger(result?.improvementReplyNumber, 1, 3) ||
       !isText(result?.reason, FEEDBACK_LIMIT) ||
-      !isText(result?.improvement, FEEDBACK_LIMIT)) {
+      !isText(result?.improvement, FEEDBACK_LIMIT) ||
+      !Array.isArray(result?.missedPoints) ||
+      result.missedPoints.length > MAX_MISSED_POINTS ||
+      !result.missedPoints.every((point) =>
+        isInteger(point?.replyNumber, 1, 3) && isText(point?.reason, FEEDBACK_LIMIT))) {
     throw new Error("Invalid chat score");
   }
   const breakdown = Object.fromEntries(scoreFields.map((field) => [field, result[field]]));
@@ -123,9 +159,14 @@ function validateScore(result) {
     breakdown,
     bestReplyNumber: result.bestReplyNumber,
     reason: result.reason.trim(),
+    missedPoints: result.missedPoints.map(({ replyNumber, reason }) => ({ replyNumber, reason: reason.trim() })),
     improvementReplyNumber: result.improvementReplyNumber,
     improvement: result.improvement.trim(),
   };
+}
+
+function scoreResponse(score, saved) {
+  return { ...publicScore(score), saved, diagnosis: diagnoseReply(score.total) };
 }
 
 function chatHandler({ lengths, file, format, schema, generationConfig, timeoutMs, hedgeDelayMs, validate, failure, scoring = false }) {
@@ -142,13 +183,26 @@ function chatHandler({ lengths, file, format, schema, generationConfig, timeoutM
       const policy = scorePolicies[scoreGender] ?? standardPolicy;
       const saved = user && await findSavedScore(user.id, history);
       if (saved) {
-        res.json({ ...publicScore(saved), saved: true });
+        res.json(scoreResponse(saved, true));
         return;
       }
       const zeroScoreReplies = scoreGender === "male" ? findZeroScoreReplies(req.body.history) : [];
-      const { systemInstruction, input } = await buildPrompt(format(history), file);
+      let conversation;
+      if (!scoring) {
+        conversation = history.length ? readConversation(req.body.conversationToken) :
+          startConversation((await userFromRequest(req))?.gender);
+        if (!conversation) {
+          res.status(400).json({ error: "会話を続けられません。「やり直す」から新しい会話を始めてください。" });
+          return;
+        }
+      }
+      const { systemInstruction, input } = await buildPrompt(format(history, conversation?.mode), file);
+      const role = conversation && await readFile(
+        new URL(`../prompts/chat-${conversation.mode}.md`, import.meta.url), "utf8",
+      );
       const instruction = scoring ?
-        `${systemInstruction}\n\n【サーバー指定の講評口調】\n${policy.tone}` : systemInstruction;
+        `${systemInstruction}\n\n【サーバー指定の講評口調】\n${policy.tone}` :
+        `${systemInstruction}\n\n【この会話の相手役】\n${role.trim()}`;
       const result = await runWithModels(
         async (model, signal) => validate(
           await requestInteraction(model, {
@@ -162,7 +216,7 @@ function chatHandler({ lengths, file, format, schema, generationConfig, timeoutM
         { hedgeDelayMs },
       );
       if (!scoring) {
-        res.json(result);
+        res.json({ ...result, conversationToken: conversation.token });
         return;
       }
       const finalScore = {
@@ -173,11 +227,11 @@ function chatHandler({ lengths, file, format, schema, generationConfig, timeoutM
         ...(zeroScoreReplies.length ? { zeroScoreReplies } : {}),
       };
       if (!user) {
-        res.json({ ...publicScore(finalScore), saved: false });
+        res.json(scoreResponse(finalScore, false));
         return;
       }
       const { score } = await saveScore(user.id, history, finalScore);
-      res.json({ ...publicScore(score), saved: true });
+      res.json(scoreResponse(score, true));
     } catch (error) {
       console.warn(`[chat] ${file} に失敗：${describeError(error)}`);
       res.status(502).json({ error: failure });

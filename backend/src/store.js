@@ -113,8 +113,8 @@ export async function findSavedScore(userId, history) {
 }
 
 /** 画面に返す採点結果（内部用の項目を除く） */
-export const publicScore = ({ id, total, mode = "旧方式", zeroScoreReplies, bestReplyNumber, reason, improvementReplyNumber, improvement, history, createdAt }) =>
-  ({ id, total, mode, zeroScoreReplies, bestReplyNumber, reason, improvementReplyNumber, improvement, history, createdAt });
+export const publicScore = ({ id, total, mode = "旧方式", zeroScoreReplies, bestReplyNumber, reason, missedPoints = [], improvementReplyNumber, improvement, history, createdAt }) =>
+  ({ id, total, mode, zeroScoreReplies, bestReplyNumber, reason, missedPoints, improvementReplyNumber, improvement, history, createdAt });
 
 /** ある人の採点結果を、新しい順に返します。 */
 export async function listScores(userId, limit = 50) {

@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>お熱 | メロい文章変換</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/onetsu-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&family=Cormorant+Garamond:wght@600&display=swap">
   <link rel="stylesheet" href="style.css">
@@ -52,6 +54,12 @@
         <section id="chat-result" class="chat-result" aria-labelledby="chat-result-heading" hidden>
           <h2 id="chat-result-heading">採点結果</h2>
           <p id="chat-total" class="chat-total"></p>
+          <section id="chat-diagnosis" class="chat-diagnosis" aria-labelledby="chat-diagnosis-heading" hidden>
+            <h3 id="chat-diagnosis-heading">返信タイプ診断</h3>
+            <p id="chat-diagnosis-name" class="chat-diagnosis-name"></p>
+            <p id="chat-diagnosis-comment"></p>
+            <p class="note">診断は画面に表示された総合点に基づく、このアプリ独自の評価です。</p>
+          </section>
           <p id="chat-mode"></p>
           <div id="chat-zero-score" hidden>
             <p>0点の理由（強制0点ルールに該当した返信）</p>
@@ -63,6 +71,10 @@
           <h3>良かった返信</h3>
           <blockquote id="chat-best"></blockquote>
           <p id="chat-reason"></p>
+          <div id="chat-missed-points" hidden>
+            <h3>惜しかったポイント</h3>
+            <ul class="score-quotes"></ul>
+          </div>
           <h3 id="chat-improvement-heading">改善例</h3>
           <p id="chat-improvement"></p>
         </section>
