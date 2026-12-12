@@ -156,7 +156,7 @@
 
     const assessment = document.createElement('p');
     assessment.className = 'note';
-    assessment.textContent = `${score.mode}。相手への気遣い、会話の流れに合う自然さ、心を動かすメロさを評価しています。`;
+    assessment.textContent = `${score.mode && score.mode !== '旧方式' ? `${score.mode}。` : ''}相手への気遣い、会話の流れに合う自然さ、心を動かすメロさを評価しています。`;
 
     // 会話の流れ（良かった返信に★をつける）
     const talk = document.createElement('ol');
@@ -255,10 +255,6 @@
       gender.textContent = label;
       name.append(' ', gender);
     }
-    const mode = document.createElement('div');
-    mode.className = 'note';
-    mode.textContent = row.mode;
-    name.append(mode);
     const best = document.createElement('strong');
     best.textContent = `${row.best}点`;
     item.append(rank, name, best);
@@ -308,7 +304,7 @@
       const meShown = data.ranking.some((row) => row.isMe);
       rankingMe.hidden = !data.me || meShown;
       if (data.me && !meShown) {
-        rankingMe.textContent = `あなたは ${data.players}人中 ${data.me.rank}位（${data.me.best}点・${data.me.mode}）です。`;
+        rankingMe.textContent = `あなたは ${data.players}人中 ${data.me.rank}位（${data.me.best}点）です。`;
       }
       setStatus(rankingStatus, data.ranking.length === 0 ?
         'まだ記録がありません。「診断」をすると、ここに載ります。' : '');
