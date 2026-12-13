@@ -34,7 +34,8 @@ app.use("/api", usersRouter);
 // 画面に必要なファイルだけを配信する。
 const frontendRoot = fileURLToPath(new URL("../../", import.meta.url));
 for (const file of [
-  "index.html", "style.css", "script.js", "chat.js", "account.js", "battle.js", "manifest.webmanifest",
+  "index.html", "style.css", "script.js", "chat.js", "account.js", "battle.js", "sound.js", "sounds/click.mp3",
+  "manifest.webmanifest",
   "icons/onetsu-180.png", "icons/onetsu-192.png", "icons/onetsu-512.png",
 ]) {
   app.get(file === "index.html" ? ["/", "/index.html"] : `/${file}`, (req, res) => {

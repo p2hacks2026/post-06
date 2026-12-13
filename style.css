@@ -340,6 +340,16 @@ input[type="text"]:focus { outline: none; }
 .profile-list { display: grid; gap: var(--space-xs); margin: 0; }
 .profile-list div { display: grid; grid-template-columns: 4em minmax(0, 1fr); }
 .profile-list dt { color: var(--muted); }
+.sound-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  margin-top: var(--space-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+.sound-toggle input { width: 20px; height: 20px; accent-color: var(--accent); }
 .profile-list dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .score-summary { margin: var(--space-xs) 0 var(--space-sm); color: var(--accent); font-weight: 700; }
 .score-list, .ranking-list { display: grid; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
