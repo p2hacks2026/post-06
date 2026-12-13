@@ -49,6 +49,15 @@ function getStatus(err) {
   return typeof err?.status === "number" ? err.status : undefined;
 }
 
+// Gemini の1日の回数（無料枠）を使い切ったときに、画面に出す案内
+// 無料枠は、アメリカ西海岸の0時（日本時間の17時ごろ）に回復します
+export const QUOTA_MESSAGE = "今日のAIの利用回数がいっぱいになりました。日本時間の17時ごろに回復します。";
+
+/** 全部のモデルが回数切れ（429）で失敗したか。runWithModels の最後のエラーで判断します */
+export function isQuotaError(err) {
+  return getStatus(err) === 429;
+}
+
 /**
  * エラーを、ログに出しやすい短い文にします（例：「400 API key not valid...」）。
  * @param {unknown} err

@@ -5,7 +5,7 @@ import express from "express";
 import cors from "cors";
 import { networkInterfaces } from "node:os";
 import { fileURLToPath } from "node:url";
-import { convertToMelo, describeError, MODELS, THINKING_LEVEL } from "./gemini.js";
+import { convertToMelo, describeError, isQuotaError, MODELS, QUOTA_MESSAGE, THINKING_LEVEL } from "./gemini.js";
 import { PROMPT_NAME } from "./prompt.js";
 import { chatRouter } from "./chat.js";
 import { usersRouter } from "./users.js";
@@ -71,6 +71,10 @@ app.post("/api/convert", guardAi, async (req, res) => {
     res.json({ candidates });
   } catch (err) {
     console.error(`[convert] 変換に失敗しました：${describeError(err)}`);
+    if (isQuotaError(err)) {
+      res.status(429).json({ error: QUOTA_MESSAGE });
+      return;
+    }
     res.status(502).json({ error: "メロ変換に失敗しました。時間をおいてもう一度試してください" });
   }
 });

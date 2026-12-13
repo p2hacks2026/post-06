@@ -36,6 +36,8 @@ async function getCandidates(text) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = typeof data?.error === 'string' ? data.error.trim() : '';
+    // 回数切れ（429）のときは、サーバーの案内だけをそのまま出す
+    if (detail && response.status === 429) throw new Error(detail);
     if (detail) throw new Error(`変換に失敗しました。${detail}`);
     throw new Error(`変換サーバーでエラーが発生しました（HTTP ${response.status}）。`);
   }

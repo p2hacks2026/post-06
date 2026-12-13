@@ -2,7 +2,7 @@ import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import { readFile } from "node:fs/promises";
 import { Router } from "express";
 import { buildPrompt } from "./prompt.js";
-import { describeError, requestInteraction, runWithModels } from "./gemini.js";
+import { describeError, isQuotaError, QUOTA_MESSAGE, requestInteraction, runWithModels } from "./gemini.js";
 import { diagnoseReply } from "./reply-diagnosis.js";
 import { findSavedScore, GENDERS, publicScore, saveScore } from "./store.js";
 import { userFromRequest } from "./users.js";
@@ -234,6 +234,10 @@ function chatHandler({ lengths, file, format, schema, generationConfig, timeoutM
       res.json(scoreResponse(score, true));
     } catch (error) {
       console.warn(`[chat] ${file} に失敗：${describeError(error)}`);
+      if (isQuotaError(error)) {
+        res.status(429).json({ error: QUOTA_MESSAGE });
+        return;
+      }
       res.status(502).json({ error: failure });
     }
   };

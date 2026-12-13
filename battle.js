@@ -170,7 +170,7 @@
       message.textContent = 'AIが採点しています…';
       clearInterval(countdown);
     } else if (view.status === 'error') {
-      message.textContent = '採点に失敗しました。Geminiの回数制限かもしれません。新しい部屋でもう一度試してください。';
+      message.textContent = view.errorMessage ?? '採点に失敗しました。新しい部屋でもう一度試してください。';
     } else if (view.status === 'done') {
       message.textContent = '';
       verdict.textContent = view.myRank ? `${count}人中 ${view.myRank}位${view.myRank === 1 ? '！' : ''}` : '順位なし';

@@ -15,7 +15,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { Router } from "express";
 import { buildPrompt } from "./prompt.js";
-import { describeError, requestInteraction, runWithModels } from "./gemini.js";
+import { describeError, isQuotaError, QUOTA_MESSAGE, requestInteraction, runWithModels } from "./gemini.js";
 import { userFromRequest } from "./users.js";
 import { recordBattle } from "./store.js";
 
@@ -148,6 +148,7 @@ function maybeFinish(room) {
   room.status = "judging";
   room.judging = finish(room).catch((err) => {
     console.warn(`[battle] 採点に失敗：${describeError(err)}`);
+    room.errorMessage = isQuotaError(err) ? QUOTA_MESSAGE : null;
     room.status = "error";
   });
 }
@@ -169,6 +170,7 @@ function view(room, userId) {
   return {
     code: room.code,
     status: room.status, // waiting / playing / judging / done / error
+    errorMessage: room.errorMessage ?? null,
     isHost: room.hostId === userId,
     minPlayers: MIN_PLAYERS,
     maxPlayers: MAX_PLAYERS,
